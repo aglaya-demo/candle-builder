@@ -33,6 +33,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #tools button{pointer-events:auto;background:#fff;color:#1d1433}
 #tools button[aria-pressed=true]{background:#1d1433;color:#fff}
 .night #tools button[aria-pressed=true]{background:#ffc53d;color:#1d1433}
+#risk{position:absolute;left:12px;right:12px;bottom:72px;max-width:520px;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#c62d1f;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;line-height:1.3;z-index:1}
+#risk p{margin:0}#risk button{flex:none;background:#fff;color:#8f1a10;font-weight:700}
 #wait{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
 #panel{overflow-y:auto;padding:20px 20px 40px}
 @media(max-width:860px){
@@ -40,6 +42,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
  #stage{position:sticky;top:0;height:50vh;height:50svh;z-index:2}
  #stage h1{left:16px;top:12px;font-size:18px}
  #tools{left:8px;right:8px;bottom:8px}#tools .row{gap:6px}#tools .row{flex-wrap:nowrap}#tools button{padding:6px 9px;font-size:14px;white-space:nowrap}
+ #risk{left:8px;right:8px;bottom:60px;font-size:15px;padding:8px 8px 8px 12px}#risk button{padding:6px 10px}
  #panel{overflow:visible;padding:16px 16px 48px}
 }
 </style>
@@ -47,6 +50,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 <section id="stage" aria-label="3D view of your set">
  <h1>Candle holder builder</h1>
  <div id="wait">Loading parts…</div>
+ <div id="risk" role="alert" hidden><p><b>Fire risk.</b> A candle burns right under another arm.</p><button id="fix">Turn arms apart</button></div>
  <div id="tools"><div class="row">
   <button id="night" aria-pressed="false">Light candles</button>
   <button id="one" aria-pressed="false">Show one</button>
@@ -62,6 +66,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 <section id="fire" role="note">
  <h2>Plastic burns. Keep the flame away from it</h2>
  <p><b>Use only tealights in aluminium cups</b>, the size you pick here or taller. The metal rim must stand above the plastic.</p>
+ <p><b>Never put one candle under another.</b> An arm above a flame can catch fire. Turn the arms apart and leave at least 10 cm of free space above every flame.</p>
  <p>Never use ordinary candles, tealights without a cup, or tealights in clear plastic cups. As they burn down, they can set the holder on fire. Never leave a flame unattended.</p>
 </section>
 <style>
@@ -404,7 +409,7 @@ function editor(p,i){
   if(p.k==='seg'||p.k==='arm'){
     const mv=d=>edit(()=>{l.splice(i,1);l.splice(i+d,0,p);sel=i+d});
     const u=btn('Up',()=>mv(1)),d=btn('Down',()=>mv(-1));u.disabled=i>=l.length-2;d.disabled=i<=1;
-    box.append(el('div',{className:'row'},u,d,btn('Duplicate',()=>edit(()=>{l.splice(i+1,0,{...p});sel=i+1})),btn('Remove',()=>edit(()=>{l.splice(i,1);sel=Math.min(i,l.length-1)}))))}
+    box.append(el('div',{className:'row'},u,d,btn('Duplicate',()=>edit(()=>{l.splice(i+1,0,{...p});sel=i+1;if(p.k==='arm')apart(l)})),btn('Remove',()=>edit(()=>{l.splice(i,1);sel=Math.min(i,l.length-1)}))))}
   return box}
 function panel(){
   const l=cur();
@@ -434,21 +439,32 @@ function totals(){
   $('files').replaceChildren(...ps.map(({s,q})=>{const i=el('i');i.style.background=s.c;return el('li',{},i,el('span',{textContent:`${title(s)}, ${sub(s)}${q>1?' × '+q:''}`}),btn('STL',()=>save(fname(s,q),()=>one(s))))}))}
 function warnings(){
   const w=[],wt=7e-4*S.P.tea**2*S.P.teaH;act().forEach((l,j)=>{
-    const name=`Holder ${j+1}: `,fl=[],cups=[];let z=0,M=0,mx=0,my=0,mz=0;
+    const name=`Holder ${j+1}: `;let z=0,M=0,mx=0,my=0,mz=0;
     l.forEach((p,i)=>{const s=spec(l,i),g=geo(s),m=mass(s),a=(p.a||0)*Math.PI/180,c=Math.cos(a),q=Math.sin(a),add=(m,x,y,h)=>{M+=m;mx+=m*x;my+=m*y;mz+=m*h};
       add(m,g.m.cx*c-g.m.cy*q,g.m.cx*q+g.m.cy*c,z+g.m.cz);
-      if(p.k==='arm')for(let k=0;k<p.n;k++){const b=a+k*2*Math.PI/p.n,L=G.armLen(p.d,S.P),x=L*Math.cos(b),y=L*Math.sin(b);add(wt,x,y,z+12);cups.push([x,y,z]);fl.push([x,y,z+S.P.teaH+12])}
+      if(p.k==='arm')for(let k=0;k<p.n;k++){const b=a+k*2*Math.PI/p.n,L=G.armLen(p.d,S.P),x=L*Math.cos(b),y=L*Math.sin(b);add(wt,x,y,z+12)}
       if(p.k==='top')add(wt,0,0,z+22);
       z+=hOf(p)});
-    if(fl.some(f=>cups.some(c=>c[2]>f[2]-S.P.teaH-4&&c[2]-f[2]<100&&Math.hypot(c[0]-f[0],c[1]-f[1])<S.P.tea/2+31)))w.push(name+'an arm sits right above the flame of a lower candle. Rotate it or move it up: a flame needs 10–12 cm of free space above it.');
+    if(risks(l).length)w.push(name+'a candle burns right under another arm and can set it on fire. Turn the arms apart or use fewer arms.');
     const half=l[0].w/2-1.2,tilt=Math.atan((half-Math.hypot(mx,my)/M)/(mz/M))*180/Math.PI;
     if(tilt<14)w.push(name+'may tip over. Use a wider base or balance the arms.')});
   $('warn').replaceChildren(...w.map(t=>el('p',{textContent:t})))}
+// flames that burn under another arm: less than 10 cm below it and too close sideways
+function risks(l){
+  const pts=[],out=[],P=S.P;let z=0;
+  l.forEach((p,i)=>{if(p.k==='arm')for(let k=0;k<p.n;k++){const a=(p.a+k*360/p.n)*Math.PI/180,L=G.armLen(p.d,P);pts.push({i,x:L*Math.cos(a),y:L*Math.sin(a),z})}z+=hOf(p)});
+  for(const f of pts)for(const c of pts)if(c.z>f.z&&c.z-f.z-P.teaH-12<100&&Math.hypot(c.x-f.x,c.y-f.y)<P.tea/2+31)out.push({low:f,up:c});
+  return out}
+function apart(l){ // turn each arm by the smallest angle that keeps it clear of the arms below
+  for(let i=1;i<l.length;i++){const p=l[i];if(p.k!=='arm')continue;const bad=()=>risks(l.slice(0,i+1)).filter(r=>r.up.i===i).length;
+    if(!bad())continue;const a0=p.a;let best=[bad(),a0];
+    for(let d=15;d<=180&&best[0];d+=15)for(const s of[1,-1]){p.a=(a0+s*d+360)%360;const b=bad();if(b<best[0])best=[b,p.a]}
+    p.a=best[1]}}
 let tm=0;
 function draw(key,refit){
   if(!key||!key.startsWith('r'))panel();
   else{const l=cur(),b=document.querySelector('.part[aria-expanded=true] small');if(b)b.textContent=sub(l[sel])}
-  scene(refit!==false);clearTimeout(tm);tm=setTimeout(()=>{totals();warnings();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},key?160:0);
+  $('risk').hidden=!act().some(l=>risks(l).length);scene(refit!==false);clearTimeout(tm);tm=setTimeout(()=>{totals();warnings();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},key?160:0);
   $('undo').disabled=!hist.length}
 
 // ---------- files ----------
@@ -484,12 +500,12 @@ async function all(){
   let t='WARNING: PLASTIC BURNS\n'+$('fire').innerText.split('\n').filter(x=>x.trim()).slice(1).join('\n')+'\n\nCANDLE HOLDER SET\nAssembly order, bottom to top.\n';
   act().forEach((l,j)=>{t+=`\nHolder ${j+1}\n`+l.map(p=>`  ${title(p)}, ${sub(p)}${p.k==='top'?'':', '+colName(p.c)}${p.k==='arm'?', rotation '+p.a+'°':''}`).join('\n')+'\n'});
   t+=`\nPRINT LIST\n`+ps.map(({s,q})=>`  ${q} × ${fname(s,q)}`).join('\n');
-  t+=`\n\nNo supports. 3-4 walls, 15% infill, base 35%.\nTops and arms: PETG or ASA.\nClearance ${S.P.fit} mm, ribs ${S.P.crush} mm, tealight cup Ø${S.P.tea} × ${S.P.teaH} mm.\n`;
+  t+=`\n\nNo supports. 3-4 walls, 15% infill, base 35%.\nTops and arms: PETG or ASA.\nArms turn freely: when you assemble, never leave one candle under another.\nClearance ${S.P.fit} mm, ribs ${S.P.crush} mm, tealight cup Ø${S.P.tea} × ${S.P.teaH} mm.\n`;
   t+=`\nMade with https://${G.SITE}\n`;
   files.push({name:'assembly.txt',data:new Blob(['\ufeff'+t])});say('Packing…');await tick();return zip(files)}
 
 // ---------- buttons ----------
-const ins=p=>edit(()=>{const l=cur(),i=sel>0&&sel<l.length-1?sel+1:l.length-1;l.splice(i,0,p);sel=i});
+const ins=p=>edit(()=>{const l=cur(),i=sel>0&&sel<l.length-1?sel+1:l.length-1;l.splice(i,0,p);sel=i;if(p.k==='arm')apart(l)});
 $('addseg').onclick=()=>{const l=cur(),t=Object.keys(G.FORMS),c=[BL,RD,OR,YL];ins(seg(t[Math.random()*7|0],[30,45][Math.random()*2|0],c[Math.random()*4|0],l[Math.max(1,sel)]?.d||45))};
 $('addarm').onclick=()=>{const n=cur().filter(p=>p.k==='arm').length;ins(arm(1,(15+n*120)%360,[YL,RD,BL,OR][n%4]))};
 $('dup').onclick=()=>{edit(()=>{S.set.splice(S.cur+1,0,structuredClone(cur()));S.set.length=Math.min(8,S.set.length);S.n++;S.cur++});onCount()};
@@ -498,7 +514,8 @@ $('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());snap.k=null;sel=
 $('rnd').onclick=()=>edit(()=>{const r=a=>a[Math.random()*a.length|0],pal=[...COL].sort(()=>Math.random()-.5).slice(0,4).map(c=>c[0]);let last='',lc='';
   const c=()=>{let x;do x=r(pal);while(x===lc);return lc=x},f=()=>{let x;do x=r(Object.keys(G.FORMS));while(x===last);return last=x},l=[{...base(c()),f:r(['square','round'])}],n=3+(Math.random()*3|0),at=1+(Math.random()*(n-1)|0);let a=15*(Math.random()*24|0);
   for(let i=0;i<n;i++){l.push(seg(f(),r([15,30,30,45,45,60]),c(),r([45,45,45,35,55])));if(i===at-1||(i===at&&Math.random()<.5)){l.push(arm(r([1,2]),a%360,c()));a+=90}}
-  l.push(top(r(Object.keys(TOPS)),c()));S.set[S.cur]=l;sel=-1});
+  l.push(top(r(Object.keys(TOPS)),c()));apart(l);S.set[S.cur]=l;sel=-1});
+$('fix').onclick=()=>edit(()=>act().forEach(apart));
 $('dl').onclick=()=>save('candle-holders.zip',all);
 $('test').onclick=()=>save('fit_test.stl',()=>new Blob([G.stl(G.fitTest(S.P))]));
 const TEAS=[['Standard','',39,15],['Tall','',39,22],['Maxi','',59,20]];let own=false;
@@ -533,6 +550,7 @@ try{
  const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.62,flatShading:true,...o});
  const mats=new Map(),mOf=(c,on)=>{const k=c+on;if(!mats.has(k))mats.set(k,mat(c,on?{emissive:c,emissiveIntensity:.28}:{}));return mats.get(k)};
  const gOf=g=>{if(!g.three){const b=g.three=new THREE.BufferGeometry();b.setAttribute('position',new THREE.BufferAttribute(g.pos,3));b.setIndex(new THREE.BufferAttribute(g.idx,1));b.computeBoundingBox();b.computeBoundingSphere()}return g.three};
+ const hotM=new THREE.MeshBasicMaterial({color:'#ff2a12',transparent:true,opacity:.55,depthWrite:false}),hotR=new THREE.MeshBasicMaterial({color:'#ff2a12'});
  const inkM=new THREE.MeshBasicMaterial({color:'#120a24',transparent:true,opacity:.5,side:THREE.DoubleSide}),inks=new Map(),inlayOf=w=>{if(!inks.has(w)){const q=G.inlay(w),b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(q.pos,3));b.setIndex(q.idx);inks.set(w,b)}return inks.get(w)};
  // shape thumbnails
  {R.setPixelRatio(1);R.setSize(128,128,false);R.shadowMap.enabled=false;const c2=new THREE.PerspectiveCamera(24,1,1,900);c2.position.set(60,85,150);c2.lookAt(0,24,0);
@@ -552,7 +570,7 @@ try{
   const k=new THREE.Mesh(wkG,wick);k.position.z=z+h-2;g.add(k);const f=new THREE.Mesh(flG,flM);f.position.z=z+h-1;f.visible=night;g.add(f);flames.push(f)};
  const holders=new THREE.Group();root.add(holders);let picks=[];
  scene=(refit=true)=>{
-  holders.traverse(o=>{if(o.isMesh&&!o.userData.keep&&o.geometry.type==='CylinderGeometry'&&o.geometry!==wkG&&o.geometry!==wxG)o.geometry.dispose()});
+  holders.traverse(o=>{if(o.isMesh&&!o.userData.keep&&/Cylinder|Torus/.test(o.geometry.type)&&o.geometry!==wkG&&o.geometry!==wxG)o.geometry.dispose()});
   holders.clear();flames.length=0;picks=[];let x=0;const boxes=[],now=new Set();
   act().forEach((l,j)=>{const g=new THREE.Group();let z=0;holders.add(g);
    l.forEach((p,i)=>{const s=spec(l,i),pg=new THREE.Group();pg.position.z=z;pg.rotation.z=(p.a||0)*Math.PI/180;g.add(pg);
@@ -562,6 +580,8 @@ try{
     if(p.k==='arm')for(let k=0;k<p.n;k++){const h=new THREE.Group(),a=k*2*Math.PI/p.n,L=G.armLen(p.d,S.P);h.position.set(L*Math.cos(a),L*Math.sin(a),0);pg.add(h);candle(h,G.FLOOR+2)}
     if(p.k==='top')candle(pg,p.f==='bowl'?G.bowl(S.P).top-G.rec(S.P)+2:G.SOCK+dm.cone+5);
     z+=hOf(p)});
+   for(const{low,up}of risks(l)){const h=Math.max(4,up.z-low.z-S.P.teaH-4),m=new THREE.Mesh(cy(S.P.tea/2+3,h),hotM);m.position.set(low.x,low.y,low.z+S.P.teaH+4);g.add(m);
+    const e=new THREE.Mesh(new THREE.TorusGeometry(S.P.tea/2+5.5,2.2,12,64),hotR);e.position.set(up.x,up.y,up.z+3);g.add(e)}
    g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);const w=b.max.x-b.min.x;g.position.x=x-b.min.x;x+=w+16;boxes[j]=g});
   root.updateMatrixWorld(true);
   boxes.forEach((g,j)=>g.visible=!solo||j===S.cur);
