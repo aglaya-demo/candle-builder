@@ -16,9 +16,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1c5 5 4 9 0 10-4-1-5-5 0-10' fill='%23ffb21e'/%3E%3Cpath d='M9 12h14v6H9z' fill='%23d7392b'/%3E%3Cpath d='M9 18h14v6H9z' fill='%23f2c230'/%3E%3Cpath d='M4 24h24v7H4z' fill='%231f3a93'/%3E%3C/svg%3E">
 <meta property="og:description" content="Free builder for tealight holders you can 3D print. Design your set and download the STL files.">
 <meta name="claude:search" content="Modular tealight holder configurator for 3D printing. Stack colourful segments, arms and tops, pick your tealight size, change shape, height, diameter and colour, see the set in 3D with lit candles and download the STL files. Bright lilac stage with glossy plastic parts. Also: candlestick generator, parametric STL maker.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@800&display=swap">
 <style>
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(onest.woff2) format('woff2')}
+@font-face{font-family:Unbounded;font-weight:200 900;font-display:swap;src:url(unbounded.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#191327);--ink:light-dark(#1d1433,#f3edff);--soft:light-dark(#efe8fc,#2a2140);--mute:light-dark(#5f5578,#b9aed3);--stage:#c6b2ee;--red:light-dark(#c62d1f,#ff8a78)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -194,6 +194,7 @@ details p,details li{max-width:62ch}
   </ul>
  </details>
 </section>
+<footer style="border-top:2px solid var(--soft);padding-top:16px;font-size:14px">Made by Aglaia Demidenko, Berlin<br><a href="legal.html" style="color:inherit;display:inline-block;padding:10px 0">Impressum and privacy</a></footer>
 </main>
 </div>
 
@@ -364,7 +365,7 @@ return{FORMS,build,inlay,fitTest,grams,stl,armLen,bowl,rec,dims,LIP,FLOOR,SOCK,S
 })();
 </script>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","orbit":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js"}}</script>
+<script type="importmap">{"imports":{"three":"./three.module.min.js","orbit":"./OrbitControls.js"}}</script>
 <script type="module">
 const $=i=>document.getElementById(i);
 const COL=[['#1f3a93','blue','blue'],['#d7392b','red','red'],['#ef7d22','orange','orange'],['#f2c230','yellow','yellow'],['#2e6b3a','green','green'],['#9fd3c7','mint','mint'],['#8ec5ea','sky blue','sky'],['#a88be0','lilac','lilac'],['#f2a7b5','pink','pink'],['#8a5a3c','brown','brown'],['#f4f1ea','white','white'],['#2a2a2a','black','black']];
@@ -497,13 +498,19 @@ function draw(key,refit){
 let sv=null;const ready=inClaude?window.claude.use('downloads').then(d=>sv=d).catch(()=>null):null;
 const say=t=>{$('msg').textContent=t};const tick=()=>new Promise(r=>setTimeout(r,20));
 const one=s=>new Blob([G.stl(geo(s,false))],{type:'model/stl'});
+// count downloads: what kind of file, and for a ZIP the size of the set, the tealight and the shapes
+const ev=(path,title)=>{try{window.goatcounter?.count({path,title,event:true})}catch{}};
+function hit(name){
+  if(!name.endsWith('.zip')){ev(name.endsWith('.pdf')?'download-pdf':name==='fit_test.stl'?'download-fit-test':'download-stl','Download: '+(name.endsWith('.pdf')?'PDF':name==='fit_test.stl'?'fit test':'single STL'));return}
+  ev('download-zip','Download: whole set');ev('set-of-'+S.n,'Set of '+S.n);ev(`tealight-${S.P.tea}x${S.P.teaH}`,`Tealight ${S.P.tea} x ${S.P.teaH} mm`);
+  for(const t of new Set(act().flat().filter(p=>p.t).map(p=>p.t)))ev('shape-'+t,'Shape: '+G.FORMS[t].name)}
 let busy=false;
 async function save(name,make){
   if(busy||!await ask())return;busy=true;$('dl').disabled=true;
   try{say('Preparing the file…');await tick();const data=await make();
     if(inClaude){await ready;if(!sv){say('Downloads do not work in this view. Open the page in a browser while signed in.');return}await sv.save({filename:name,data})}
     else{const a=el('a',{href:URL.createObjectURL(data),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-    say(`Done: ${name}`)}
+    hit(name);say(`Done: ${name}`)}
   catch(e){say(e?.code==='declined'?'Download cancelled.':e?.code==='host_unavailable'?'This app cannot save files. Open the page in a browser.':'The download failed. Try again.')}
   finally{busy=false;$('dl').disabled=false}}
 const CT=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n});
@@ -715,5 +722,6 @@ try{
  draw();
 }catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view did not load. Check your connection and reload. You can still build a set and download STL files without it.'}
 </script>
+<script data-goatcounter="https://dasistkunst.goatcounter.com/count" async src="count.js"></script>
 </body>
 </html>

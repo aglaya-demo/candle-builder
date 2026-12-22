@@ -9,7 +9,7 @@ A free website for designing your own modular tealight holders and downloading S
 ## How it works
 
 - The whole site is one file, `index.html`. Part geometry is in `<script id="geom">`, sizes in millimetres.
-- three.js 0.180.0 loads from jsdelivr, fonts from Google Fonts.
+- three.js 0.180.0 (MIT), the fonts Onest and Unbounded (OFL) and the GoatCounter script (ISC) are served from this repository. The page loads nothing from third parties; visit counts go to GoatCounter, without cookies.
 - Every segment, arm and top is 45 mm wide, so parts from different sets fit together.
 - Joint: Ø16 × 8 mm peg with four crush ribs, socket with a 45° cone ceiling, channel for an Ø8 mm rod. Defaults: 0.2 mm clearance, 0.25 mm ribs.
 - Recess depth follows the tealight: the rim of the cup always stands 5 mm (`LIP`) above the plastic.
