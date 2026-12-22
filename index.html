@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candle holder builder</title>
+<meta name="claude:search" content="Modular tealight holder configurator for 3D printing. Stack colourful segments, arms and tops, pick your tealight size, change shape, height, diameter and colour, see the set in 3D with lit candles and download the STL files. Bright lilac stage with glossy plastic parts. Also: candlestick generator, parametric STL maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191327);--ink:light-dark(#1d1433,#f3edff);--soft:light-dark(#efe8fc,#2a2140);--mute:light-dark(#5f5578,#b9aed3);--stage:#c6b2ee;--red:light-dark(#c62d1f,#ff8a78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'TT Travels Next',Unbounded,sans-serif;font-weight:800;line-height:1.1;margin:0}
+button,input,summary{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:8px 14px;cursor:pointer;font-weight:500}
+[hidden]{display:none!important}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid #ef7d22;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:100vh;height:100dvh}
+#stage{position:relative;background:var(--stage);transition:background .5s;overflow:hidden;color:#1d1433}
+#stage.night{background:#150d26;color:#f3edff}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
+#stage h1{position:absolute;left:20px;top:18px;font-size:clamp(20px,2.6vw,36px);max-width:12em;pointer-events:none}
+#tools{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none}
+#tools button{pointer-events:auto;background:#fff;color:#1d1433}
+#tools button[aria-pressed=true]{background:#1d1433;color:#fff}
+.night #tools button[aria-pressed=true]{background:#ffc53d;color:#1d1433}
+#wait{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
+#panel{overflow-y:auto;padding:20px 20px 40px}
+@media(max-width:860px){
+ #app{display:block;height:auto}
+ #stage{position:sticky;top:0;height:50vh;height:50svh;z-index:2}
+ #stage h1{left:16px;top:12px;font-size:18px}
+ #tools{left:8px;right:8px;bottom:8px}#tools .row{gap:6px}#tools .row{flex-wrap:nowrap}#tools button{padding:6px 9px;font-size:14px;white-space:nowrap}
+ #panel{overflow:visible;padding:16px 16px 48px}
+}
+</style>
+<div id="app">
+<section id="stage" aria-label="3D view of your set">
+ <h1>Candle holder builder</h1>
+ <div id="wait">Loading parts…</div>
+ <div id="tools"><div class="row">
+  <button id="night" aria-pressed="false">Light candles</button>
+  <button id="one" aria-pressed="false">Show one</button>
+  <button id="rnd">Random</button>
+  <button id="undo" disabled>Undo</button>
+ </div></div>
+</section>
+<main id="panel">
+<style>
+#fire{background:#c62d1f;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:24px}
+#fire h2{font-size:19px;margin-bottom:8px}#fire p{margin:0 0 6px}#fire p:last-child{margin:0}
+</style>
+<section id="fire" role="note">
+ <h2>Plastic burns. Keep the flame away from it</h2>
+ <p><b>Use only tealights in aluminium cups</b>, the size you pick here or taller. The metal rim must stand above the plastic.</p>
+ <p>Never use ordinary candles, tealights without a cup, or tealights in clear plastic cups. As they burn down, they can set the holder on fire. Never leave a flame unattended.</p>
+</section>
+<style>
+#size .row{margin-bottom:12px}#size .row button{flex:1 1 104px;line-height:1.25;padding:8px 6px}#size .row small{display:block;font-weight:400;font-size:14px}
+#cut{display:block;width:100%;height:auto;max-width:360px;margin:4px auto 0}
+#cut text{font:500 13px Onest,system-ui,sans-serif;fill:var(--ink)}
+#own{margin-top:4px}
+</style>
+<section class="b" id="size">
+ <h2>Your tealight</h2>
+ <div class="row" id="teas"></div>
+ <div id="own" hidden>
+  <div class="num"><label for="p-tea">Cup diameter, mm</label><input id="p-tea" type="number" inputmode="decimal" min="30" max="62" step="0.5"></div>
+  <div class="num"><label for="p-teaH">Cup height, mm<small>Measure the metal, not the wick</small></label><input id="p-teaH" type="number" inputmode="decimal" min="12" max="35" step="0.5"></div>
+ </div>
+ <svg id="cut" viewBox="0 0 340 128" role="img"></svg>
+</section>
+<style>
+section.b{margin-bottom:28px}
+h2{font-size:18px;margin-bottom:12px}
+#count button{flex:1 1 60px;font-size:18px;font-weight:700}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}#tabs[hidden]{display:none}
+#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px 4px 8px;font-size:14px;line-height:1.2}
+#tabs i{display:block;flex:none}#tabs span{margin-top:8px}
+#list{list-style:none;margin:12px 0;padding:0}
+#list li{margin:0}
+.part{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:44px;padding:0;background:none;text-align:left;border-radius:0}
+.part .pic{display:grid;place-items:center;height:100%}
+.part i{display:block;border-radius:3px}
+.part i{position:relative}.part u{position:absolute;bottom:0;width:24px;height:9px;border-radius:0 0 3px 3px;box-shadow:inset 0 0 0 1px #0003}
+.part small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.part[aria-expanded=true] b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.ed{background:var(--soft);border-radius:16px;padding:14px;margin:8px 0 12px}
+.ed button{background:var(--bg)}
+.ed button[aria-pressed=true]{background:var(--ink)}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-bottom:12px}
+.forms button{padding:6px 2px 8px;font-size:13px;line-height:1.2}
+.forms img{display:block;width:56px;height:56px;margin:0 auto 2px}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-bottom:8px;font-weight:500}
+label.f input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:#ef7d22;margin:0}
+label.f output{font-variant-numeric:tabular-nums}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:4px;margin:4px 0 12px}
+.sw button,.sw label{width:44px;height:44px;padding:0;border-radius:50%;border:4px solid var(--soft);background-clip:border-box}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.sw label{position:relative;display:grid;place-items:center;background:conic-gradient(#d7392b,#f2c230,#2e8b57,#2b5fc4,#a55bc9,#d7392b);cursor:pointer}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.sw label:focus-within{outline:3px solid #ef7d22}
+#warn p{margin:0 0 8px;padding:10px 14px;border-radius:12px;background:light-dark(#ffe1d8,#4a1d1a)}
+</style>
+<section class="b">
+ <h2>How many holders?</h2>
+ <div class="row" id="count" role="group" aria-label="Number of holders"></div>
+ <div id="tabs" role="group" aria-label="Choose a holder to edit"></div>
+ <ul id="list"></ul>
+ <div class="row"><button id="addseg">Add segment</button><button id="addarm">Add arm</button></div>
+ <div class="row" style="margin-top:8px"><button id="dup">Duplicate holder</button><button id="del">Delete holder</button></div>
+</section>
+<section id="warn" aria-live="polite"></section>
+
+<style>
+#dl{background:#ef7d22;color:#1d1433;font-weight:700;width:100%;min-height:56px;font-size:18px}
+#sum{margin:0 0 12px}#sum b{font:800 28px/1.1 'TT Travels Next',Unbounded,sans-serif}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;gap:10px;align-items:center;margin:4px 0}
+.bar i{display:block;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#files{list-style:none;padding:0;margin:12px 0 0}
+#files li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
+#files i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+#msg{margin:8px 0}#msg:empty{display:none}#link{margin:8px 0}
+details{border-top:2px solid var(--soft);padding:4px 0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details p,details li{max-width:62ch}
+.num{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:center;margin-bottom:10px}
+.num input{min-height:44px;font-size:16px;border:2px solid var(--soft);border-radius:10px;background:var(--bg);padding:4px 10px;width:100%}
+.num small{display:block;color:var(--mute);font-size:14px}
+</style>
+<section class="b">
+ <h2>Print</h2>
+ <p id="sum"></p>
+ <div id="bars"></div>
+ <button id="dl" style="margin-top:14px">Download the whole set, ZIP</button>
+ <p id="msg" role="status"></p>
+ <button id="link" hidden>Copy link to this set</button>
+ <details id="fd"><summary>Single STL files</summary><ul id="files"></ul></details>
+ <details><summary>Fit for your printer</summary>
+  <div class="num"><label for="p-fit">Socket clearance, mm<small>Higher: parts slide in more easily</small></label><input id="p-fit" type="number" inputmode="decimal" min="-0.2" max="0.8" step="0.05"></div>
+  <div class="num"><label for="p-crush">Ribs on the peg, mm<small>Higher: tighter joint</small></label><input id="p-crush" type="number" inputmode="decimal" min="0" max="0.6" step="0.05"></div>
+  <div class="num"><label for="p-price">Filament price, € per kg</label><input id="p-price" type="number" inputmode="decimal" min="0" max="500" step="0.5"></div>
+  <p>Print the test before your first set: one peg and three rings. One mark means 0.1 mm less clearance, two marks the value above, three marks 0.1 mm more.</p>
+  <button id="test">Download fit test, STL</button>
+ </details>
+ <details><summary>How to print</summary>
+  <ul>
+   <li>No supports needed. Parts are already the right way down.</li>
+   <li>3–4 walls, 15% infill for segments and 35% for the base. Textures look better at 0.15 mm layers.</li>
+   <li>Print tops and arms in PETG or ASA: PLA starts to soften at about 55–60 °C.</li>
+   <li>A channel for an Ø8 mm rod runs through the stack. Use a wooden dowel for tall ones.</li>
+   <li>Barrel, Waist, Facets, Twist and Spikes are new shapes that have not been test-printed yet. Start with one part.</li>
+  </ul>
+ </details>
+</section>
+</main>
+</div>
+
+<script id="earcut">
+// earcut 2.2.4, ISC License, Copyright (c) 2016 Mapbox
+!function(e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define([],e):("undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:this).earcut=e()}(function(){return function r(x,i,u){function f(n,e){if(!i[n]){if(!x[n]){var t="function"==typeof require&&require;if(!e&&t)return t(n,!0);if(o)return o(n,!0);throw(e=new Error("Cannot find module '"+n+"'")).code="MODULE_NOT_FOUND",e}t=i[n]={exports:{}},x[n][0].call(t.exports,function(e){return f(x[n][1][e]||e)},t,t.exports,r,x,i,u)}return i[n].exports}for(var o="function"==typeof require&&require,e=0;e<u.length;e++)f(u[e]);return f}({1:[function(e,n,t){"use strict";function r(e,n,t){t=t||2;var r,x,i,u,f,o=n&&n.length,v=o?n[0]*t:e.length,p=s(e,0,v,t,!0),y=[];if(p&&p.next!==p.prev){if(o&&(p=function(e,n,t,r){var x,i,u,f,o=[];for(x=0,i=n.length;x<i;x++)f=n[x]*r,u=x<i-1?n[x+1]*r:e.length,(f=s(e,f,u,r,!1))===f.next&&(f.steiner=!0),o.push(function(e){var n=e,t=e;for(;(n.x<t.x||n.x===t.x&&n.y<t.y)&&(t=n),n=n.next,n!==e;);return t}(f));for(o.sort(c),x=0;x<o.length;x++)t=function(e,n){var t=function(e,n){var t,r=n,x=e.x,i=e.y,u=-1/0;do{if(i<=r.y&&i>=r.next.y&&r.next.y!==r.y){var f=r.x+(i-r.y)*(r.next.x-r.x)/(r.next.y-r.y);if(f<=x&&u<f&&(u=f,t=r.x<r.next.x?r:r.next,f===x))return t}}while(r=r.next,r!==n);if(!t)return null;var o,v=t,p=t.x,y=t.y,a=1/0;r=t;for(;x>=r.x&&r.x>=p&&x!==r.x&&D(i<y?x:u,i,p,y,i<y?u:x,i,r.x,r.y)&&(o=Math.abs(i-r.y)/(x-r.x),_(r,e)&&(o<a||o===a&&(r.x>t.x||r.x===t.x&&function(e,n){return E(e.prev,e,n.prev)<0&&E(n.next,e,e.next)<0}(t,r)))&&(t=r,a=o)),r=r.next,r!==v;);return t}(e,n);if(!t)return n;n=j(t,e);return q(n,n.next),q(t,t.next)}(o[x],t);return t}(e,n,p,t)),e.length>80*t){for(var a=r=e[0],l=x=e[1],h=t;h<v;h+=t)(i=e[h])<a&&(a=i),(u=e[h+1])<l&&(l=u),r<i&&(r=i),x<u&&(x=u);f=0!==(f=Math.max(r-a,x-l))?32767/f:0}O(p,y,t,a,l,f,0)}return y}function s(e,n,t,r,x){var i,u;if(x===0<d(e,n,t,r))for(i=n;i<t;i+=r)u=f(i,e[i],e[i+1],u);else for(i=t-r;n<=i;i-=r)u=f(i,e[i],e[i+1],u);return u&&N(u,u.next)&&(C(u),u=u.next),u}function q(e,n){if(!e)return e;n=n||e;var t,r=e;do{if(t=!1,r.steiner||!N(r,r.next)&&0!==E(r.prev,r,r.next))r=r.next;else{if(C(r),(r=n=r.prev)===r.next)break;t=!0}}while(t||r!==n);return n}function O(e,n,t,r,x,i,u){if(e){if(!u&&i){for(var f=e,o=r,v=x,p=i,y=f;0===y.z&&(y.z=k(y.x,y.y,o,v,p)),y.prevZ=y.prev,y.nextZ=y.next,(y=y.next)!==f;);y.prevZ.nextZ=null,y.prevZ=null;var a,l,h,s,c,d,Z,g,w=y,M=1;do{for(l=w,c=w=null,d=0;l;){for(d++,h=l,a=Z=0;a<M&&(Z++,h=h.nextZ);a++);for(g=M;0<Z||0<g&&h;)0!==Z&&(0===g||!h||l.z<=h.z)?(l=(s=l).nextZ,Z--):(h=(s=h).nextZ,g--),c?c.nextZ=s:w=s,s.prevZ=c,c=s;l=h}}while(c.nextZ=null,M*=2,1<d)}for(var b,m,z=e;e.prev!==e.next;)if(b=e.prev,m=e.next,i?function(e,n,t,r){var x=e.prev,i=e,u=e.next;if(0<=E(x,i,u))return;var f=x.x,o=i.x,v=u.x,p=x.y,y=i.y,a=u.y,l=f<o?f<v?f:v:o<v?o:v,h=p<y?p<a?p:a:y<a?y:a,s=o<f?v<f?f:v:v<o?o:v,c=y<p?a<p?p:a:a<y?y:a,d=k(l,h,n,t,r),Z=k(s,c,n,t,r),g=e.prevZ,w=e.nextZ;for(;g&&g.z>=d&&w&&w.z<=Z;){if(g.x>=l&&g.x<=s&&g.y>=h&&g.y<=c&&g!==x&&g!==u&&D(f,p,o,y,v,a,g.x,g.y)&&0<=E(g.prev,g,g.next))return;if(g=g.prevZ,w.x>=l&&w.x<=s&&w.y>=h&&w.y<=c&&w!==x&&w!==u&&D(f,p,o,y,v,a,w.x,w.y)&&0<=E(w.prev,w,w.next))return;w=w.nextZ}for(;g&&g.z>=d;){if(g.x>=l&&g.x<=s&&g.y>=h&&g.y<=c&&g!==x&&g!==u&&D(f,p,o,y,v,a,g.x,g.y)&&0<=E(g.prev,g,g.next))return;g=g.prevZ}for(;w&&w.z<=Z;){if(w.x>=l&&w.x<=s&&w.y>=h&&w.y<=c&&w!==x&&w!==u&&D(f,p,o,y,v,a,w.x,w.y)&&0<=E(w.prev,w,w.next))return;w=w.nextZ}return 1}(e,r,x,i):function(e){var n=e.prev,t=e,e=e.next;if(0<=E(n,t,e))return;var r=n.x,x=t.x,i=e.x,u=n.y,f=t.y,o=e.y,v=r<x?r<i?r:i:x<i?x:i,p=u<f?u<o?u:o:f<o?f:o,y=x<r?i<r?r:i:i<x?x:i,a=f<u?o<u?u:o:o<f?f:o,l=e.next;for(;l!==n;){if(l.x>=v&&l.x<=y&&l.y>=p&&l.y<=a&&D(r,u,x,f,i,o,l.x,l.y)&&0<=E(l.prev,l,l.next))return;l=l.next}return 1}(e))n.push(b.i/t|0),n.push(e.i/t|0),n.push(m.i/t|0),C(e),e=m.next,z=m.next;else if((e=m)===z){u?1===u?O(e=function(e,n,t){var r=e;do{var x=r.prev,i=r.next.next}while(!N(x,i)&&U(x,r,r.next,i)&&_(x,i)&&_(i,x)&&(n.push(x.i/t|0),n.push(r.i/t|0),n.push(i.i/t|0),C(r),C(r.next),r=e=i),r=r.next,r!==e);return q(r)}(q(e),n,t),n,t,r,x,i,2):2===u&&function(e,n,t,r,x,i){var u=e;do{for(var f,o=u.next.next;o!==u.prev;){if(u.i!==o.i&&function(e,n){return e.next.i!==n.i&&e.prev.i!==n.i&&!function(e,n){var t=e;do{if(t.i!==e.i&&t.next.i!==e.i&&t.i!==n.i&&t.next.i!==n.i&&U(t,t.next,e,n))return 1}while(t=t.next,t!==e);return}(e,n)&&(_(e,n)&&_(n,e)&&function(e,n){var t=e,r=!1,x=(e.x+n.x)/2,i=(e.y+n.y)/2;for(;t.y>i!=t.next.y>i&&t.next.y!==t.y&&x<(t.next.x-t.x)*(i-t.y)/(t.next.y-t.y)+t.x&&(r=!r),t=t.next,t!==e;);return r}(e,n)&&(E(e.prev,e,n.prev)||E(e,n.prev,n))||N(e,n)&&0<E(e.prev,e,e.next)&&0<E(n.prev,n,n.next))}(u,o))return f=j(u,o),u=q(u,u.next),f=q(f,f.next),O(u,n,t,r,x,i,0),O(f,n,t,r,x,i,0);o=o.next}}while(u=u.next,u!==e)}(e,n,t,r,x,i):O(q(e),n,t,r,x,i,1);break}}}function c(e,n){return e.x-n.x}function k(e,n,t,r,x){return(e=1431655765&((e=858993459&((e=252645135&((e=16711935&((e=(e-t)*x|0)|e<<8))|e<<4))|e<<2))|e<<1))|(n=1431655765&((n=858993459&((n=252645135&((n=16711935&((n=(n-r)*x|0)|n<<8))|n<<4))|n<<2))|n<<1))<<1}function D(e,n,t,r,x,i,u,f){return(e-u)*(i-f)<=(x-u)*(n-f)&&(t-u)*(n-f)<=(e-u)*(r-f)&&(x-u)*(r-f)<=(t-u)*(i-f)}function E(e,n,t){return(n.y-e.y)*(t.x-n.x)-(n.x-e.x)*(t.y-n.y)}function N(e,n){return e.x===n.x&&e.y===n.y}function U(e,n,t,r){var x=v(E(e,n,t)),i=v(E(e,n,r)),u=v(E(t,r,e)),f=v(E(t,r,n));return x!==i&&u!==f||(0===x&&o(e,t,n)||(0===i&&o(e,r,n)||(0===u&&o(t,e,r)||!(0!==f||!o(t,n,r)))))}function o(e,n,t){return n.x<=Math.max(e.x,t.x)&&n.x>=Math.min(e.x,t.x)&&n.y<=Math.max(e.y,t.y)&&n.y>=Math.min(e.y,t.y)}function v(e){return 0<e?1:e<0?-1:0}function _(e,n){return E(e.prev,e,e.next)<0?0<=E(e,n,e.next)&&0<=E(e,e.prev,n):E(e,n,e.prev)<0||E(e,e.next,n)<0}function j(e,n){var t=new u(e.i,e.x,e.y),r=new u(n.i,n.x,n.y),x=e.next,i=n.prev;return(e.next=n).prev=e,(t.next=x).prev=t,(r.next=t).prev=r,(i.next=r).prev=i,r}function f(e,n,t,r){e=new u(e,n,t);return r?(e.next=r.next,(e.prev=r).next.prev=e,r.next=e):(e.prev=e).next=e,e}function C(e){e.next.prev=e.prev,e.prev.next=e.next,e.prevZ&&(e.prevZ.nextZ=e.nextZ),e.nextZ&&(e.nextZ.prevZ=e.prevZ)}function u(e,n,t){this.i=e,this.x=n,this.y=t,this.prev=null,this.next=null,this.z=0,this.prevZ=null,this.nextZ=null,this.steiner=!1}function d(e,n,t,r){for(var x=0,i=n,u=t-r;i<t;i+=r)x+=(e[u]-e[i])*(e[i+1]+e[u+1]),u=i;return x}n.exports=r,(n.exports.default=r).deviation=function(e,n,t,r){var x=n&&n.length,i=x?n[0]*t:e.length,u=Math.abs(d(e,0,i,t));if(x)for(var f=0,o=n.length;f<o;f++){var v=n[f]*t,p=f<o-1?n[f+1]*t:e.length;u-=Math.abs(d(e,v,p,t))}for(var y=0,f=0;f<r.length;f+=3){var a=r[f]*t,l=r[f+1]*t,h=r[f+2]*t;y+=Math.abs((e[a]-e[h])*(e[1+l]-e[1+a])-(e[a]-e[l])*(e[1+h]-e[1+a]))}return 0===u&&0===y?0:Math.abs((y-u)/u)},r.flatten=function(e){for(var n=e[0][0].length,t={vertices:[],holes:[],dimensions:n},r=0,x=0;x<e.length;x++){for(var i=0;i<e[x].length;i++)for(var u=0;u<n;u++)t.vertices.push(e[x][i][u]);0<x&&(r+=e[x-1].length,t.holes.push(r))}return t}},{}]},{},[1])(1)});
+</script>
+<script id="geom">
+// ===== Part geometry. All sizes in millimetres. =====
+// Each part is made of closed, overlapping shells; the slicer merges them.
+const G=(()=>{
+const PEG=16,PEGH=8,HC=.3,ROD=8.6,CH=.8,SOCK=8.5,GAP=2,LIP=5,ARMH=8,FLOOR=1.6;
+const rad=Math.PI/180,wrap=(a,p)=>a-p*Math.round(a/p),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+// The aluminium rim always stands LIP mm above the plastic: recess depth = cup height + air gap below - LIP
+const rec=P=>P.teaH+GAP-LIP;
+// Maker's mark: outlines of the site address, engraved 0.6 mm deep into the underside of the base.
+// Mirrored so it reads from below, 1000 units = full width. To change the address, regenerate this array and SITE.
+const SITE='candles.dasistkunst.com',DEEP=.6,MARK=[[[-189,192,-192,188,-193,183,-192,177,-189,173,-185,170,-179,169,-174,170,-170,173,-167,177,-166,183,-167,188,-170,192,-174,195,-179,196,-185,195]],[[-82,191,-97,196,-115,197,-126,194,-131,192,-140,186,-147,179,-150,174,-152,164,-152,153,-150,143,-144,134,-136,128,-126,123,-115,120,-108,120,-92,122,-82,126,-75,132,-69,139,-66,143,-64,152,-88,152,-90,146,-95,142,-101,139,-108,138,-117,139,-123,143,-127,150,-129,155,-128,165,-125,172,-119,177,-111,179,-101,178,-95,175,-90,171,-88,165,-64,165,-66,174,-69,178,-75,185]],[[-366,49,-375,45,-382,40,-387,32,-391,22,-392,12,-391,1,-387,-8,-382,-16,-375,-22,-370,-24,-361,-26,-351,-26,-342,-24,-337,-22,-330,-16,-324,-9,-322,-25,-298,-25,-302,12,-298,48,-322,48,-324,33,-333,43,-342,47,-351,50,-361,50],[-356,30,-349,32,-341,30,-333,26,-326,17,-323,12,-326,6,-331,-1,-338,-6,-346,-8,-354,-8,-361,-4,-365,1,-368,9,-368,15,-366,20,-362,26]],[[-217,47,-233,50,-252,49,-268,45,-279,38,-283,31,-285,24,-261,24,-258,28,-254,31,-242,34,-231,34,-226,32,-223,30,-222,27,-223,24,-227,22,-260,18,-269,16,-275,12,-280,8,-283,0,-282,-10,-278,-16,-272,-21,-264,-24,-254,-26,-243,-27,-231,-26,-221,-23,-213,-20,-206,-15,-202,-9,-200,-1,-224,-1,-226,-5,-230,-8,-235,-10,-241,-11,-253,-10,-257,-9,-259,-6,-259,-2,-256,0,-220,4,-211,6,-203,12,-200,16,-199,22,-200,32,-201,36,-206,41]],[[-82,48,-99,50,-118,48,-132,43,-141,34,-144,27,-145,24,-120,24,-118,28,-114,31,-102,34,-91,34,-86,32,-83,30,-81,27,-83,24,-86,22,-120,18,-129,16,-135,12,-141,6,-143,-3,-141,-10,-140,-13,-135,-18,-128,-22,-119,-25,-108,-26,-97,-26,-86,-25,-77,-22,-69,-17,-64,-12,-62,-9,-60,-1,-84,-1,-86,-5,-89,-8,-95,-10,-101,-11,-113,-10,-117,-9,-119,-6,-119,-2,-115,0,-85,3,-75,5,-68,8,-61,14,-59,19,-58,25,-59,32,-61,36,-63,39,-69,44]],[[-159,48,-183,48,-183,-26,-171,-23,-159,-26]],[[20,-7,-11,-7,-11,17,-9,26,-8,28,-3,31,9,31,22,28,22,46,5,50,-12,49,-16,48,-24,44,-27,42,-31,36,-34,25,-35,-7,-50,-7,-50,-17,-35,-23,-25,-44,-11,-44,-11,-25,20,-25]],[[-479,47,-487,43,-493,36,-497,27,-499,22,-500,12,-499,1,-497,-4,-493,-12,-487,-19,-479,-24,-469,-26,-459,-26,-450,-24,-446,-22,-438,-16,-432,-9,-427,-50,-403,-50,-410,10,-406,48,-430,48,-432,32,-442,43,-454,49,-459,50,-469,50],[-462,31,-457,32,-452,31,-444,28,-436,20,-432,12,-438,1,-444,-4,-449,-7,-457,-8,-465,-7,-471,-3,-475,4,-476,12,-475,20,-469,28]],[[-185,-47,-183,-51,-179,-54,-174,-56,-168,-56,-163,-54,-159,-51,-157,-47,-157,-42,-159,-37,-163,-34,-168,-33,-174,-33,-179,-34,-183,-37,-185,-42]],[[-272,-103,-286,-98,-304,-97,-316,-99,-321,-101,-330,-107,-339,-119,-342,-129,-342,-141,-341,-146,-339,-151,-333,-159,-325,-166,-316,-171,-304,-173,-297,-173,-281,-171,-272,-167,-264,-161,-258,-154,-256,-150,-253,-141,-277,-141,-280,-147,-284,-152,-290,-155,-297,-156,-306,-154,-313,-150,-317,-144,-318,-138,-317,-129,-314,-122,-308,-117,-301,-115,-290,-115,-284,-118,-279,-123,-277,-129,-253,-129,-254,-124,-258,-116,-264,-109]],[[-216,-98,-225,-101,-232,-107,-237,-115,-241,-124,-242,-135,-241,-146,-237,-155,-232,-163,-225,-169,-220,-171,-211,-173,-201,-173,-196,-172,-187,-169,-180,-163,-174,-156,-173,-171,-148,-171,-152,-135,-148,-99,-173,-99,-174,-114,-184,-104,-192,-99,-201,-97,-211,-97],[-207,-116,-199,-115,-191,-116,-184,-121,-176,-129,-174,-135,-176,-141,-181,-148,-188,-153,-196,-155,-204,-154,-211,-151,-216,-145,-218,-138,-218,-132,-217,-127,-213,-121]],[[-48,-153,-46,-139,-46,-99,-69,-99,-69,-136,-71,-144,-72,-147,-76,-151,-83,-154,-87,-154,-97,-152,-102,-147,-104,-142,-106,-134,-106,-99,-130,-99,-130,-147,-134,-171,-110,-171,-108,-156,-101,-164,-91,-171,-79,-173,-69,-172,-65,-171,-57,-167,-52,-161]],[[-44,183,-50,174,-52,169,-53,159,-52,148,-50,143,-44,134,-36,128,-31,125,-20,121,-14,120,0,120,12,123,17,125,26,131,33,138,36,143,38,148,39,159,38,169,36,174,30,183,22,189,17,192,6,196,0,197,-14,197,-20,196,-31,192,-40,186],[11,172,14,164,15,155,12,147,7,142,-1,139,-10,138,-19,140,-25,145,-28,153,-29,162,-26,170,-21,175,-13,179,-4,179,5,177]],[[191,140,193,154,193,195,169,195,169,158,168,150,167,147,163,142,154,139,149,140,144,142,141,145,137,151,136,160,136,195,112,195,112,158,111,150,110,147,106,142,97,139,92,140,88,142,84,145,81,151,80,160,80,195,56,195,56,147,51,122,75,122,77,138,83,129,93,122,105,120,114,121,118,122,125,127,130,133,134,139,140,129,146,124,157,120,166,120,175,122,182,127,187,133]],[[135,30,132,16,132,-25,156,-25,156,12,157,20,158,23,163,28,166,30,173,31,178,30,182,28,186,25,190,19,191,10,191,-25,215,-25,215,23,219,48,196,48,193,32,187,41,177,48,164,50,155,49,151,48,144,44,138,38]],[[401,47,385,50,366,49,351,45,340,38,335,31,334,24,358,24,360,28,365,31,377,34,387,34,393,32,396,30,397,27,395,24,392,22,358,18,349,16,343,12,339,8,336,0,337,-10,341,-16,347,-21,355,-24,365,-26,376,-27,387,-26,397,-23,406,-20,412,-15,417,-9,419,-1,395,-1,393,-5,389,-8,383,-10,378,-11,365,-10,361,-9,359,-6,360,-2,363,0,399,4,407,6,415,12,418,16,420,22,419,32,417,36,413,41]],[[319,-2,320,8,320,48,296,48,296,11,295,3,294,0,289,-5,286,-6,279,-7,274,-7,269,-5,263,0,261,5,260,13,260,48,236,48,236,0,231,-25,255,-25,258,-9,264,-17,275,-24,287,-27,297,-26,305,-22,311,-17,316,-11]],[[467,17,469,26,471,28,475,31,488,31,500,28,500,46,484,50,467,49,462,48,455,44,449,39,447,36,444,25,444,-7,429,-7,429,-17,444,-23,454,-44,467,-44,467,-25,499,-25,499,-7,467,-7]],[[36,-50,60,-50,60,19,95,-25,121,-25,95,5,123,48,96,48,80,22,58,48,36,48]],[[317,-104,315,-109,315,-115,318,-119,322,-123,327,-125,332,-124,337,-122,340,-118,342,-113,342,-107,339,-103,335,-99,330,-98,325,-98,320,-100]],[[163,-115,172,-114,184,-115,196,-119,203,-123,203,-107,199,-105,190,-101,181,-98,171,-97,159,-97,147,-99,142,-101,133,-107,126,-115,123,-120,120,-130,120,-141,121,-146,123,-151,132,-163,141,-169,146,-171,157,-173,170,-173,175,-172,181,-170,190,-165,193,-161,199,-152,203,-141,204,-135,204,-128,145,-128,151,-120,156,-117],[173,-154,169,-156,164,-156,155,-155,149,-151,146,-147,145,-143,182,-143,179,-150]],[[288,-101,273,-97,248,-97,233,-102,222,-109,217,-116,216,-123,240,-123,242,-119,247,-115,259,-113,269,-113,275,-114,278,-117,279,-120,277,-123,274,-125,240,-128,232,-131,225,-134,221,-139,218,-146,219,-157,223,-163,229,-167,237,-171,247,-173,269,-173,279,-170,288,-166,294,-161,299,-155,301,-148,277,-148,275,-152,271,-155,265,-157,260,-158,250,-157,245,-156,242,-154,241,-151,243,-148,245,-147,281,-143,289,-140,297,-135,300,-130,302,-125,301,-114,297,-108]],[[0,-97,-9,-99,-17,-104,-24,-111,-28,-119,-31,-129,-31,-141,-28,-151,-24,-159,-17,-166,-9,-171,0,-173,10,-173,19,-171,24,-169,31,-163,37,-156,42,-197,66,-197,59,-137,63,-99,39,-99,37,-115,28,-104,19,-99,10,-97],[4,-116,12,-115,20,-116,27,-121,35,-129,37,-135,35,-141,30,-148,23,-153,15,-155,7,-154,0,-151,-4,-145,-7,-138,-7,-132,-6,-127,-2,-121]],[[81,-197,104,-197,104,-99,81,-99]]];
+function underside(ring,z0,w){ // flat bottom with the mark cut in; ring = outer contour, counter-clockwise
+  const pos=[],idx=[],k=w/1000,add=(c,z,m=1)=>{const o=pos.length/3;for(let i=0;i<c.length;i+=2)pos.push(c[i]*m,c[i+1]*m,z);return o},
+    tri=(cs,z)=>{const flat=[],holes=[],ids=[];for(const[c,m]of cs){if(flat.length)holes.push(flat.length/2);const o=add(c,z,m);for(let i=0;i<c.length;i+=2){const x=c[i]*m,y=c[i+1]*m;flat.push(x*.932-y*.362,x*.362+y*.932);ids.push(o+i/2)}}
+      const t=earcut(flat,holes);let q=0;
+      for(let i=0;i<t.length;i+=3){const[a,b,c]=[t[i],t[i+1],t[i+2]];q+=(flat[b*2]-flat[a*2])*(flat[c*2+1]-flat[a*2+1])-(flat[b*2+1]-flat[a*2+1])*(flat[c*2]-flat[a*2])}
+      for(let i=0;i<t.length;i+=3)idx.push(ids[t[i]],ids[t[i+(q>0?1:2)]],ids[t[i+(q>0?2:1)]])};
+  tri([[ring,1],...MARK.map(g=>[g[0],k])],z0);
+  for(const g of MARK){tri(g.map(c=>[c,k]),z0+DEEP);for(const h of g.slice(1))tri([[h,k]],z0);
+    for(const c of g){const a=add(c,z0,k),b=add(c,z0+DEEP,k),n=c.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;idx.push(a+i,a+j,b+j,a+i,b+j,b+i)}}}
+  return{pos,idx}}
+function inlay(w){const pos=[],idx=[],k=w*.72/1000;for(const g of MARK){const f=[],h=[];for(const c of g){if(f.length)h.push(f.length/2);f.push(...c)}
+  const o=pos.length/3;for(let i=0;i<f.length;i+=2)pos.push(f[i]*k,f[i+1]*k,DEEP-.05);idx.push(...earcut(f,h).map(i=>i+o))}return{pos,idx}} // dark letters, preview only
+const armLen=(d,P)=>{const o=(P.tea+1.5)/2+2.4;return Math.max(39.35+o,d/2+16.85+o)};
+const bowl=P=>{const t=(P.tea+1.5)/2,R=rec(P),B=Math.max(t+7.75,Math.hypot(t+2.5,R)),k=Math.sqrt(B*B-19*19),neck=Math.max(10,15.5+R-k);return{B,neck,top:neck+k}};
+const dims=P=>{const sd=PEG+P.fit+HC;return{sr:sd/2,br:ROD/2,cone:(sd-ROD)/2,tl:(P.tea+1.5)/2}};
+const crushR=(P,t)=>P.crush>0&&Math.abs(PEG/2*wrap(t-45,90)*rad)<.6?P.crush:0;
+
+// shell from rings: ring={z,r}, r is a number or a function of the angle; pole={z,pole:1}
+function loft(rings,n,loop){
+  const pos=[],idx=[],st=[];
+  for(const g of rings){st.push(pos.length/3);
+    if(g.pole){pos.push(0,0,g.z);continue}
+    for(let i=0;i<n;i++){const t=i*360/n,r=typeof g.r==='function'?g.r(t):g.r;pos.push(r*Math.cos(t*rad),r*Math.sin(t*rad),g.z)}}
+  const m=rings.length;
+  for(let k=0;k<(loop?m:m-1);k++){const k2=(k+1)%m,A=st[k],B=st[k2],pa=rings[k].pole,pb=rings[k2].pole;
+    for(let i=0;i<n;i++){const j=(i+1)%n;
+      if(pa)idx.push(A,B+i,B+j);else if(pb)idx.push(A+i,B,A+j);
+      else idx.push(A+i,B+i,B+j,A+i,B+j,A+j)}}
+  return{pos,idx};
+}
+function box(x0,x1,y0,y1,z0,z1){
+  const pos=[];for(const x of[x0,x1])for(const y of[y0,y1])for(const z of[z0,z1])pos.push(x,y,z);
+  return{pos,idx:[0,1,3,0,3,2,4,6,7,4,7,5,0,4,5,0,5,1,2,3,7,2,7,6,0,2,6,0,6,4,1,5,7,1,7,3]};
+}
+function bar(x0,x1,w,h){ // arm bar with 0.6 mm chamfers
+  const c=.6,a=w/2,s=[[-a+c,0],[a-c,0],[a,c],[a,h-c],[a-c,h],[-a+c,h],[-a,h-c],[-a,c]],pos=[],idx=[];
+  for(const x of[x0,x1])for(const[y,z]of s)pos.push(x,y,z);
+  for(let i=0;i<8;i++){const j=(i+1)%8;idx.push(i,j,8+j,i,8+j,8+i);if(i&&i<7)idx.push(0,i+1,i,8,8+i,8+i+1)}
+  return{pos,idx};
+}
+const rot=(s,a,dx=0,dy=0)=>{const c=Math.cos(a*rad),q=Math.sin(a*rad),p=s.pos.slice();
+  for(let i=0;i<p.length;i+=3){const x=p[i]+dx,y=p[i+1]+dy;p[i]=x*c-y*q;p[i+1]=x*q+y*c}return{pos:p,idx:s.idx}};
+function vol(s){let v=0,a=0,cx=0,cy=0,cz=0;const p=s.pos,I=s.idx;
+  for(let i=0;i<I.length;i+=3){const A=I[i]*3,B=I[i+1]*3,C=I[i+2]*3,
+    ax=p[A],ay=p[A+1],az=p[A+2],bx=p[B],by=p[B+1],bz=p[B+2],x=p[C],y=p[C+1],z=p[C+2],
+    d=(ax*(by*z-bz*y)-ay*(bx*z-bz*x)+az*(bx*y-by*x))/6;
+    v+=d;cx+=d*(ax+bx+x)/4;cy+=d*(ay+by+y)/4;cz+=d*(az+bz+z)/4;
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=x-ax,vy=y-ay,vz=z-az;
+    a+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2}
+  return{v,a,cx,cy,cz}}
+function merge(shells){
+  let np=0,ni=0;for(const s of shells){np+=s.pos.length;ni+=s.idx.length}
+  const pos=new Float32Array(np),idx=new Uint32Array(ni),m={v:0,a:0,cx:0,cy:0,cz:0};let o=0,q=0;
+  for(const s of shells){const g=vol(s),f=g.v<0?-1:1;
+    for(const k of['v','cx','cy','cz'])m[k]+=f*g[k];m.a+=g.a;
+    pos.set(s.pos,o);
+    for(let i=0;i<s.idx.length;i+=3){idx[q+i]=s.idx[i]+o/3;idx[q+i+1]=s.idx[i+(f>0?1:2)]+o/3;idx[q+i+2]=s.idx[i+(f>0?2:1)]+o/3}
+    o+=s.pos.length;q+=s.idx.length}
+  m.cx/=m.v;m.cy/=m.v;m.cz/=m.v;return{pos,idx,m};
+}
+
+// ---- shapes: surface radius r(angle, z). Everything cuts inwards from D/2. ----
+const smax=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.max(a,b)+h*h*k/4};
+const flute=(R,N,t,z,h)=>{const P=360/N,u=R*wrap(t-P/2,P)*rad,z1=Math.min(6,h/4),z2=h-z1,
+  dz=z<z1?z1-z:z>z2?z-z2:0,d=Math.hypot(u,dz)/2;return d<1?1.6*Math.sqrt(1-d*d):0};
+const cos=x=>Math.cos(x*rad);
+const spikeGrid=(R,h)=>{const N=Math.max(6,Math.round(12*R/22.5)),c=Math.PI*R/N,rows=Math.max(1,Math.round((h-2*c)/(2*c*.87))+1);return{N,c,rows,pz:rows>1?(h-2*c)/(rows-1):0,z0:rows>1?c:h/2}};
+const FORMS={
+ smooth:{name:'Smooth',n:240,rows:0},
+ bubbles:{name:'Bubbles',n:480,lo:240,dz:.3,ld:.75,make(R,h){
+   const N=Math.max(6,Math.round(12*R/22.5)),P=360/N,D=3,c=Math.PI*R/N,rho=(c*c+D*D)/(2*D),
+     rows=Math.max(1,Math.round((h-2*c)/(2*c*.87))+1),pz=rows>1?(h-2*c)/(rows-1):0,z0=rows>1?c:h/2;
+   return(t,z)=>{const k0=rows>1?Math.floor((z-c)/pz):0;let acc=0;
+     for(let k=Math.max(0,k0-1);k<=Math.min(rows-1,k0+2);k++){const w=wrap(t-(k%2?P/2:0),P),dz=z-z0-k*pz;
+       for(const v of[w,w-(w+1e-9<0?-1:1)*P]){const dx=R*v*rad;acc=smax(acc,Math.sqrt(Math.max(0,rho*rho-dx*dx-dz*dz))-(rho-D),2)}}
+     return R-D+Math.min(D,acc)}}},
+ bellows:{name:'Bellows',n:240,dz:.5,ld:.5,make(R,h){const p=h/Math.max(1,Math.round(h/8));
+   return(t,z)=>{const f=z/p-Math.floor(z/p+1e-9);return R-3*Math.abs(2*f-1)}},
+   zs(h){const k=2*Math.max(1,Math.round(h/8));return Array.from({length:k+1},(_,i)=>h*i/k)}},
+ donuts:{name:'Donuts',n:480,lo:240,dz:.5,ld:.8,make(R,h){const N=Math.round(36*R/22.5);
+   return(t,z)=>{const f=2*z/h-Math.floor(2*z/h+1e-9);return R-6*(1-Math.pow(Math.max(0,Math.sin(Math.PI*f)),.6))-.8*(.5-.5*cos(N*t))}}},
+ flutes:{name:'Flutes',n:240,dz:.5,ld:1,make(R,h){const N=Math.round(10*R/22.5);return(t,z)=>R-flute(R,N,t,z,h)}},
+ buttons:{name:'Buttons',n:240,dz:.5,ld:.6,make(R,h){const N=Math.round(5*R/22.5)*2;
+   return(t,z)=>{let b=0;for(const a of[0,180])b=Math.max(b,clamp(9-Math.hypot(R*wrap(t-a,360)*rad,z-h/2),0,3));
+     return R-3-flute(R,N,t,z,h)+b}}},
+ fine:{name:'Ribbed',rows:1,ribs:1,make(R){const N=Math.round(120*R/22.5);return t=>R-.6-.6*(.5-.5*cos(N*t))}},
+ barrel:{name:'Barrel',n:240,dz:.5,ld:1.5,make(R,h){const d=Math.min(R/4,h/5);return(t,z)=>R-d*(1-Math.sin(Math.PI*z/h))}},
+ waist:{name:'Waist',n:240,dz:.5,ld:1.5,make(R,h){const d=Math.min(R/4,h/5);return(t,z)=>R-d*Math.sin(Math.PI*z/h)}},
+ facet:{name:'Facets',n:240,rows:0,make(R){return t=>R*cos(30)/cos(wrap(t-30,60))}},
+ twist:{name:'Twist',n:240,dz:.5,ld:1,make(R){const N=Math.round(8*R/22.5);return(t,z)=>R-1.5*(1-cos(N*t-12*z))}},
+ spikes:{name:'Spikes',per:R=>2*spikeGrid(R,1).N,make(R,h){ // cones in staggered rows, about 40° so they print without supports
+   const{N,c,rows,pz,z0}=spikeGrid(R,h),P=360/N,D=5;
+   return(t,z)=>{let b=0;for(let k=0;k<rows;k++){const dz=z-z0-k*pz;if(Math.abs(dz)<c)b=Math.max(b,1-Math.hypot(R*wrap(t-(k%2?P/2:0),P)*rad,dz)/c)}return R-D+D*b}},
+   zs(h,R,lo){const{c,rows,pz,z0}=spikeGrid(R,h),m=[0,...Array.from({length:rows},(_,k)=>z0+k*pz),h],out=[0]; // a ring exactly on every tip
+     for(let i=1;i<m.length;i++){const q=Math.max(1,Math.ceil((m[i]-m[i-1])/(lo?.8:.4)));for(let k=1;k<=q;k++)out.push(m[i-1]+(m[i]-m[i-1])*k/q)}return out}},
+};
+function pegRings(P,h){const p=PEG/2,f=t=>p+crushR(P,t);
+  return[{z:h,r:f},{z:h+PEGH-2,r:f},{z:h+PEGH-1,r:p},{z:h+PEGH,r:p-1}]}
+function socketRings(P){const d=dims(P);
+  return[{z:SOCK+d.cone,r:d.br},{z:SOCK,r:d.sr},{z:.6,r:d.sr},{z:0,r:d.sr+.6}]}
+function segShell(s,P,lo){
+  const F=FORMS[s.t],R=s.d/2,h=s.h,n=F.per?F.per(R)*(lo?10:20):F.ribs?Math.round(120*R/22.5)*4:(lo&&F.lo)||F.n,out=[];
+  const f=F.make?F.make(R,h):()=>R;
+  if(F.rows===0)out.push({z:0,r:t=>f(t)-CH},{z:CH,r:t=>f(t)},{z:h-CH,r:t=>f(t)},{z:h,r:t=>f(t)-CH});
+  else{const k=F.rows||Math.max(2,Math.ceil(h/(lo?F.ld:F.dz))),zs=F.zs?F.zs(h,R,lo):Array.from({length:k+1},(_,i)=>h*i/k);
+    for(const z of zs)out.push({z,r:t=>f(t,z)})}
+  return loft([...out,...pegRings(P,h),{z:h+PEGH,r:ROD/2},...socketRings(P)],n,true);
+}
+const ribs=(P,top)=>{const t=dims(P).tl,z=top-rec(P);return[0,120,240].map(a=>rot(box(t-9,t+1,-1,1,z-.5,z+GAP),a))};
+function build(s,P,lo){
+  const d=dims(P),n=240,blind=SOCK+d.cone+1.5;
+  const inner=[{z:blind,pole:1},{z:blind,r:d.br},...socketRings(P)];
+  if(s.k==='seg')return merge([segShell(s,P,lo)]);
+  if(s.k==='arm'){
+    const L=armLen(s.d,P),H=FLOOR+rec(P),o=d.tl+2.4,sh=[segShell(s,P,lo)];
+    const cup=loft([{z:0,pole:1},{z:0,r:o-.6},{z:.6,r:o},{z:H-.6,r:o},{z:H,r:o-.6},{z:H,r:d.tl},{z:FLOOR,r:d.tl},{z:FLOOR,pole:1}],n);
+    for(let i=0;i<s.n;i++){const a=i*360/s.n;
+      sh.push(rot(bar(11,L-d.tl-.8,10,ARMH),a),rot(cup,a,L));for(const r of ribs(P,H))sh.push(rot(r,a,L))}
+    return merge(sh)}
+  if(s.k==='base'){
+    const W=s.w/2,H=12,rr=s.f==='round'?W:8,edge=q=>s.f==='round'?W-q:t=>{ // rounded square
+      const c=Math.abs(cos(t)),u=Math.abs(Math.sin(t*rad)),A=W-q,r=rr-q,k=A-r,x=A/Math.max(c,u);
+      if(Math.min(c,u)*x<=k)return x;const b=k*(c+u);return b+Math.sqrt(Math.max(0,b*b-2*k*k+r*r))};
+    const body=loft([{z:0,r:s.w*.42},{z:0,r:edge(1.2)},{z:1.2,r:edge(0)},{z:H-1.2,r:edge(0)},{z:H,r:edge(1.2)},
+      ...pegRings(P,H),{z:H+PEGH,r:d.br},{z:2,r:d.br},{z:2,pole:1}],n),ring=[];for(let i=0;i<n;i++)ring.push(body.pos[i*3],body.pos[i*3+1]);
+    const u=underside(ring,0,s.w*.72),o=body.pos.length/3;
+    return merge([{pos:body.pos.concat(u.pos),idx:body.idx.concat(u.idx.map(i=>i+o))}])}
+  const R=s.d/2,REC=rec(P);
+  if(s.f==='tea'){const o=(P.tea+12)/2,fl=SOCK+d.cone+3,H=REC+fl,mid=Math.max(d.tl+2.5,R+(o-R)*(fl-1)/H);
+    return merge([loft([...inner,{z:0,r:R-CH},{z:CH,r:R},{z:fl-1,r:mid},{z:H-CH,r:o},{z:H,r:o-CH},{z:H,r:d.tl},{z:H-REC,r:d.tl},{z:H-REC,pole:1}],n),...ribs(P,H)])}
+  const{B,neck,top}=bowl(P),k=24,sph=[];for(let i=0;i<=k;i++){const z=neck+(top-neck)*i/k;sph.push({z,r:Math.sqrt(B*B-(top-z)**2)})}
+  return merge([loft([...inner,{z:0,r:19-CH},{z:CH,r:19},...sph,{z:top,r:d.tl},{z:top-REC,r:d.tl},{z:top-REC,pole:1}],n),...ribs(P,top)]);
+}
+function fitTest(P){
+  const n=240,sh=[loft([{z:0,r:14.2},{z:.8,r:15},{z:2.2,r:15},{z:3,r:14.2},...pegRings(P,3),{z:11,r:ROD/2},{z:0,r:ROD/2}],n,true)];
+  for(let i=0;i<3;i++){const r=(PEG+P.fit-.1+.1*i+HC)/2,x=36*(i+1);
+    sh.push(rot(loft([{z:0,r:13.2},{z:.8,r:14},{z:9.2,r:14},{z:10,r:13.2},{z:10,r},{z:0,r}],n,true),0,x));
+    for(let j=0;j<=i;j++)sh.push(rot(rot(box(9.2,12.6,-.6,.6,9.5,10.8),90+j*16),0,x))}
+  return merge(sh)}
+// weight estimate: 3 walls + infill
+const grams=(m,inf)=>{const s=Math.min(m.v,m.a*1.0);return 1.24e-3*(s+inf*(m.v-s))};
+function stl(g,flip){ // binary STL; flip: the bowl prints upside down
+  const n=g.idx.length/3,b=new ArrayBuffer(84+50*n),v=new DataView(b),p=g.pos,hd='Candle holder part. Made with https://'+SITE;for(let i=0;i<hd.length;i++)v.setUint8(i,hd.charCodeAt(i));v.setUint32(80,n,true);let o=84;
+  for(let i=0;i<n;i++){const q=[];for(let j=0;j<3;j++){const k=g.idx[i*3+j]*3;q.push(p[k],flip?-p[k+1]:p[k+1],flip?flip-p[k+2]:p[k+2])}
+    const ux=q[3]-q[0],uy=q[4]-q[1],uz=q[5]-q[2],wx=q[6]-q[0],wy=q[7]-q[1],wz=q[8]-q[2];
+    let a=uy*wz-uz*wy,c=uz*wx-ux*wz,e=ux*wy-uy*wx;const l=Math.hypot(a,c,e)||1;
+    for(const x of[a/l,c/l,e/l,...q]){v.setFloat32(o,x,true);o+=4}o+=2}
+  return b}
+return{FORMS,build,inlay,fitTest,grams,stl,armLen,bowl,rec,dims,LIP,FLOOR,SOCK,SITE};
+})();
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","orbit":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js"}}</script>
+<script type="module">
+const $=i=>document.getElementById(i);
+const COL=[['#1f3a93','blue','blue'],['#d7392b','red','red'],['#ef7d22','orange','orange'],['#f2c230','yellow','yellow'],['#2e6b3a','green','green'],['#9fd3c7','mint','mint'],['#8ec5ea','sky blue','sky'],['#a88be0','lilac','lilac'],['#f2a7b5','pink','pink'],['#8a5a3c','brown','brown'],['#f4f1ea','white','white'],['#2a2a2a','black','black']];
+const [BL,RD,OR,YL]=COL.map(c=>c[0]);
+const colName=c=>COL.find(x=>x[0]===c)?.[1]||c,colFile=c=>COL.find(x=>x[0]===c)?.[2]||c.slice(1);
+const seg=(t,h,c,d=45)=>({k:'seg',t,h,d,c,a:0}),arm=(n,a,c)=>({k:'arm',t:'smooth',h:30,d:45,n,a,c}),base=c=>({k:'base',f:'square',w:90,c}),top=(f,c)=>({k:'top',f,c});
+const DEF={P:{tea:39,teaH:15,fit:.2,crush:.25,price:25},cur:0,n:4,set:[
+ [base(BL),seg('bubbles',45,RD),seg('donuts',45,OR),arm(2,20,BL),seg('bellows',30,RD),arm(1,105,OR),top('bowl',RD)],
+ [base(YL),seg('fine',30,RD),seg('fine',30,OR),arm(1,195,YL),arm(1,15,RD),seg('bubbles',30,BL),seg('donuts',45,OR),top('tea',BL)],
+ [base(RD),seg('bellows',45,BL),seg('bubbles',30,OR),arm(1,165,YL),arm(1,345,BL),seg('bellows',30,YL),top('tea',OR)],
+ [base(OR),seg('bubbles',60,YL),seg('fine',30,BL),arm(2,160,OR),seg('donuts',45,RD),seg('donuts',30,BL),top('tea',YL)]]};
+const TOPS={tea:'Cone',bowl:'Bowl'},BASES={square:'Square',round:'Round'};
+const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
+function clean(s){ // validate a set from a link or browser storage
+  if(!s||!Array.isArray(s.set)||!s.set.length)return null;
+  const c=x=>/^#[0-9a-f]{6}$/i.test(x)?x.toLowerCase():RD,p=s.P||{},D=DEF.P;
+  const set=s.set.slice(0,8).map(l=>{if(!Array.isArray(l))l=[];
+    const b=l.find(i=>i?.k==='base')||base(RD),t=l.find(i=>i?.k==='top')||top('tea',RD);
+    return[{k:'base',f:BASES[b.f]?b.f:'square',w:num(b.w,70,140,90),c:c(b.c)},
+     ...l.filter(i=>i?.k==='seg'||i?.k==='arm').slice(0,14).map(i=>({k:i.k,t:Object.hasOwn(G.FORMS,i.t)?i.t:'smooth',h:num(i.h,i.k==='arm'?25:15,90,30),d:num(i.d,35,60,45),a:num(i.a,0,359,0),c:c(i.c),...(i.k==='arm'?{n:Math.round(num(i.n,1,3,1))}:{})})),
+     {k:'top',f:TOPS[t.f]?t.f:'tea',c:c(t.c)}]});
+  const n=Math.round(num(s.n,1,4,Math.min(4,set.length)));while(set.length<n)set.push(structuredClone(DEF.set[set.length]));
+  return{n,P:{tea:num(p.tea,30,62,D.tea),teaH:num(p.teaH,12,35,D.teaH),fit:num(p.fit,-.2,.8,D.fit),crush:num(p.crush,0,.6,D.crush),price:num(p.price,0,500,D.price)},cur:Math.round(num(s.cur,0,n-1,0)),set}}
+const enc=s=>btoa(JSON.stringify(s)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const dec=t=>{try{return clean(JSON.parse(atob(t.replace(/-/g,'+').replace(/_/g,'/'))))}catch{return null}};
+const KEY='candle-builder-1',inClaude=!!window.claude;
+let S=null;
+if(!inClaude&&location.hash.startsWith('#s-'))S=dec(location.hash.slice(3));
+if(!S)try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{}
+if(!S)S=structuredClone(DEF);
+let sel=1,hist=[],T=null,thumbs={};
+const snap=k=>{const j=JSON.stringify(S);if(k&&snap.k===k)return;snap.k=k||null;if(hist.at(-1)!==j)hist.push(j);if(hist.length>60)hist.shift()};
+const cur=()=>S.set[S.cur],act=()=>S.set.slice(0,S.n); // holders beyond n stay saved but hidden
+let onCount=()=>{};
+// a top takes the diameter of the part below it
+const spec=(l,i)=>{const p=l[i];return p.k==='top'?{...p,d:l[i-1]?.d||45}:p};
+const cache=new Map();
+function geo(s,lo=true){const{c,a,...g}=s,P=S.P,k=JSON.stringify([g,P.tea,P.teaH,P.fit,P.crush,lo]);
+  if(!lo)return G.build(s,P,false);
+  if(!cache.has(k)){if(cache.size>150){for(const g of cache.values())g.three?.dispose();cache.clear()}cache.set(k,G.build(s,P,true))}return cache.get(k)}
+const hOf=p=>p.k==='base'?12:p.h||0;
+const mass=s=>G.grams(geo(s).m,s.k==='base'?.35:.15);
+const title=p=>p.k==='base'?'Base':p.k==='top'?'Top: '+TOPS[p.f].toLowerCase():p.k==='arm'?['','Arm','Double arm','Triple arm'][p.n]:G.FORMS[p.t].name;
+const sub=p=>p.k==='base'?`${BASES[p.f].toLowerCase()} ${p.w} mm`:p.k==='top'?colName(p.c):`height ${p.h}, Ø${p.d} mm`;
+
+// ---------- panel ----------
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e&&k!=='list'?e[k]=v:e.setAttribute(k,v);e.append(...kids);return e};
+const btn=(t,fn,pressed)=>{const b=el('button',{textContent:t,type:'button',onclick:fn});if(pressed!=null)b.setAttribute('aria-pressed',pressed);return b};
+function edit(fn,key){snap(key);fn();draw(key)}
+function range(label,o,k,min,max,step,unit){
+  const out=el('output',{textContent:o[k]+unit}),inp=el('input',{type:'range',min,max,step,id:'r-'+k});inp.value=o[k];
+  inp.oninput=()=>{snap('r'+sel+k);o[k]=+inp.value;out.textContent=o[k]+unit;draw('r'+sel+k)};inp.onchange=()=>{snap.k=null};
+  return el('label',{className:'f'},label,out,inp)}
+function editor(p,i){
+  const l=cur(),box=el('div',{className:'ed'});
+  if(p.k==='seg'||p.k==='arm'){
+    const f=el('div',{className:'forms'});
+    for(const[t,F]of Object.entries(G.FORMS)){const b=btn('',()=>edit(()=>p.t=t),p.t===t);if(thumbs[t])b.append(el('img',{src:thumbs[t],alt:''}));b.append(F.name);f.append(b)}
+    box.append(f,range('Height',p,'h',p.k==='arm'?25:15,90,5,' mm'),range('Diameter',p,'d',35,60,5,' mm'));
+    if(p.k==='arm')box.append(el('div',{className:'row',style:'margin-bottom:12px'},...[1,2,3].map(n=>btn(['','One','Two','Three'][n],()=>edit(()=>p.n=n),p.n===n))));
+    if(p.k==='arm'||['buttons','facet'].includes(p.t))box.append(range('Rotation',p,'a',0,345,15,'°'))}
+  if(p.k==='base')box.append(el('div',{className:'row',style:'margin-bottom:12px'},...Object.entries(BASES).map(([f,n])=>btn(n,()=>edit(()=>p.f=f),p.f===f))),range('Width',p,'w',70,140,10,' mm'),btn('View underside',()=>under()),el('p',{style:'margin:8px 0 12px;font-size:14px',textContent:`${G.SITE} is engraved on the bottom. No supports needed.`}));
+  if(p.k==='top')box.append(el('div',{className:'row',style:'margin-bottom:12px'},...Object.entries(TOPS).map(([f,n])=>btn(n,()=>edit(()=>p.f=f),p.f===f))));
+  const sw=el('div',{className:'sw'});
+  for(const[c,n]of COL){const b=btn('',()=>edit(()=>p.c=c),p.c===c);b.style.background=c;b.ariaLabel=n;b.title=n;sw.append(b)}
+  const ci=el('input',{type:'color',value:p.c,ariaLabel:'Custom colour'});ci.oninput=()=>{snap('c');p.c=ci.value;scene()};ci.onchange=()=>{snap.k=null;draw()};
+  sw.append(el('label',{title:'Custom colour'},ci));box.append(sw);
+  if(p.k==='seg'||p.k==='arm'){
+    const mv=d=>edit(()=>{l.splice(i,1);l.splice(i+d,0,p);sel=i+d});
+    const u=btn('Up',()=>mv(1)),d=btn('Down',()=>mv(-1));u.disabled=i>=l.length-2;d.disabled=i<=1;
+    box.append(el('div',{className:'row'},u,d,btn('Duplicate',()=>edit(()=>{l.splice(i+1,0,{...p});sel=i+1})),btn('Remove',()=>edit(()=>{l.splice(i,1);sel=Math.min(i,l.length-1)}))))}
+  return box}
+function panel(){
+  const l=cur();
+  $('count').replaceChildren(...[1,2,3,4].map(n=>btn(String(n),()=>{if(n===S.n)return;edit(()=>{while(S.set.length<n)S.set.push(structuredClone(DEF.set[S.set.length]));S.n=n;if(S.cur>=n){S.cur=n-1;sel=1}});onCount()},n===S.n)));
+  $('tabs').hidden=S.n<2;
+  $('tabs').replaceChildren(...act().map((h,i)=>{const b=btn('',()=>{S.cur=i;sel=1;draw(null,true)},i===S.cur);
+    b.append(...h.map((p,j)=>{const e=el('i'),w=p.k==='base'?34:p.k==='top'?20:p.k==='arm'?(p.n>1?44:30):p.d*.36;e.style.cssText=`width:${w}px;height:${p.k==='base'?4:p.k==='top'?8:p.h*.22}px;background:${p.c}`;return e}).reverse(),el('span',{textContent:'Holder '+(i+1)}));return b}));
+  $('list').replaceChildren(...l.map((p,i)=>{
+    const s=spec(l,i),w=p.k==='base'?p.w*.9:p.k==='top'?S.P.tea+11:s.d,h=p.k==='base'?12:p.k==='top'?24:p.h*.8;
+    const I=el('i');I.style.cssText=`width:${w}px;height:${h}px;background:${p.c};box-shadow:inset 0 0 0 1px #0003`;
+    if(p.k==='arm')for(const x of p.n>1?[-1,1]:[1]){const q=el('u');q.style.cssText=`background:${p.c};${x>0?'left':'right'}:100%`;I.append(q)}
+    const b=el('button',{className:'part',type:'button',onclick:()=>{sel=sel===i?-1:i;draw(null)}},el('span',{className:'pic'},I),el('span',{},el('b',{textContent:title(p)}),el('small',{textContent:sub(p)})));
+    b.style.minHeight=Math.max(44,h+2)+'px';b.setAttribute('aria-expanded',sel===i);
+    const li=el('li',{},b);if(sel===i)li.append(editor(p,i));return li}).reverse());
+  $('del').disabled=S.n<2;$('dup').disabled=S.n>=4;
+  $('addseg').disabled=$('addarm').disabled=l.length>=16}
+function parts(){ // identical parts in one colour are counted together
+  const m=new Map();for(const l of act())l.forEach((_,i)=>{const s=spec(l,i),{a,...r}=s,k=JSON.stringify(r);m.has(k)?m.get(k).q++:m.set(k,{s,q:1})});return[...m.values()]}
+const fname=(s,q)=>`${s.k==='base'?`base_${s.f}_${s.w}`:s.k==='top'?`cup_${s.f}${s.f==='bowl'?'':'_d'+s.d}`:`${s.k==='arm'?'arm'+s.n+'_':'seg_'}${s.t}_h${s.h}_d${s.d}`}${s.k==='arm'||s.k==='top'?`_tea${S.P.tea}x${S.P.teaH}`:''}_${colFile(s.c)}${q>1?'_x'+q:''}.stl`;
+const fmt=(x,d=0)=>x.toLocaleString('en',{maximumFractionDigits:d,minimumFractionDigits:d});
+function totals(){
+  const ps=parts(),by=new Map();let g=0,n=0;
+  for(const{s,q}of ps){const w=mass(s)*q;g+=w;n+=q;by.set(s.c,(by.get(s.c)||0)+w)}
+  $('sum').replaceChildren(el('b',{textContent:`≈ ${fmt(g)} g`}),el('br'),`${n} parts, about €${fmt(g*S.P.price/1000,2)} of filament`);
+  const mx=Math.max(...by.values());
+  $('bars').replaceChildren(...[...by].sort((a,b)=>b[1]-a[1]).map(([c,w])=>{const i=el('i');i.style.cssText=`background:${c};width:${w/mx*100}%`;return el('div',{className:'bar'},el('span',{textContent:colName(c)}),i,el('span',{textContent:fmt(w)+' g'}))}));
+  $('files').replaceChildren(...ps.map(({s,q})=>{const i=el('i');i.style.background=s.c;return el('li',{},i,el('span',{textContent:`${title(s)}, ${sub(s)}${q>1?' × '+q:''}`}),btn('STL',()=>save(fname(s,q),()=>one(s))))}))}
+function warnings(){
+  const w=[],wt=7e-4*S.P.tea**2*S.P.teaH;act().forEach((l,j)=>{
+    const name=`Holder ${j+1}: `,fl=[],cups=[];let z=0,M=0,mx=0,my=0,mz=0;
+    l.forEach((p,i)=>{const s=spec(l,i),g=geo(s),m=mass(s),a=(p.a||0)*Math.PI/180,c=Math.cos(a),q=Math.sin(a),add=(m,x,y,h)=>{M+=m;mx+=m*x;my+=m*y;mz+=m*h};
+      add(m,g.m.cx*c-g.m.cy*q,g.m.cx*q+g.m.cy*c,z+g.m.cz);
+      if(p.k==='arm')for(let k=0;k<p.n;k++){const b=a+k*2*Math.PI/p.n,L=G.armLen(p.d,S.P),x=L*Math.cos(b),y=L*Math.sin(b);add(wt,x,y,z+12);cups.push([x,y,z]);fl.push([x,y,z+S.P.teaH+12])}
+      if(p.k==='top')add(wt,0,0,z+22);
+      z+=hOf(p)});
+    if(fl.some(f=>cups.some(c=>c[2]>f[2]-S.P.teaH-4&&c[2]-f[2]<100&&Math.hypot(c[0]-f[0],c[1]-f[1])<S.P.tea/2+31)))w.push(name+'an arm sits right above the flame of a lower candle. Rotate it or move it up: a flame needs 10–12 cm of free space above it.');
+    const half=l[0].w/2-1.2,tilt=Math.atan((half-Math.hypot(mx,my)/M)/(mz/M))*180/Math.PI;
+    if(tilt<14)w.push(name+'may tip over. Use a wider base or balance the arms.')});
+  $('warn').replaceChildren(...w.map(t=>el('p',{textContent:t})))}
+let tm=0;
+function draw(key,refit){
+  if(!key||!key.startsWith('r'))panel();
+  else{const l=cur(),b=document.querySelector('.part[aria-expanded=true] small');if(b)b.textContent=sub(l[sel])}
+  scene(refit!==false);clearTimeout(tm);tm=setTimeout(()=>{totals();warnings();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},key?160:0);
+  $('undo').disabled=!hist.length}
+
+// ---------- files ----------
+let sv=null;const ready=inClaude?window.claude.use('downloads').then(d=>sv=d).catch(()=>null):null;
+const say=t=>{$('msg').textContent=t};const tick=()=>new Promise(r=>setTimeout(r,20));
+const one=s=>new Blob([G.stl(geo(s,false),s.f==='bowl'?G.bowl(S.P).top:0)],{type:'model/stl'});
+let busy=false;
+async function save(name,make){
+  if(busy)return;busy=true;$('dl').disabled=true;
+  try{say('Preparing the file…');await tick();const data=await make();
+    if(inClaude){await ready;if(!sv){say('Downloads do not work in this view. Open the page in a browser while signed in.');return}await sv.save({filename:name,data})}
+    else{const a=el('a',{href:URL.createObjectURL(data),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+    say(`Done: ${name}`)}
+  catch(e){say(e?.code==='declined'?'Download cancelled.':e?.code==='host_unavailable'?'This app cannot save files. Open the page in a browser.':'The download failed. Try again.')}
+  finally{busy=false;$('dl').disabled=false}}
+const CT=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n});
+const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^c>>>8;return~c>>>0};
+async function zip(files){
+  const out=[],cd=[];let off=0;
+  for(const f of files){const name=new TextEncoder().encode(f.name),raw=new Uint8Array(await f.data.arrayBuffer());let body=raw,me=0;
+    try{body=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());me=8}catch{body=raw}
+    const h=new DataView(new ArrayBuffer(26));h.setUint16(0,20,true);h.setUint16(2,0x800,true);h.setUint16(4,me,true);h.setUint16(8,0x5c21,true);
+    h.setUint32(10,crc(raw),true);h.setUint32(14,body.length,true);h.setUint32(18,raw.length,true);h.setUint16(22,name.length,true);
+    const H=new Uint8Array(h.buffer);out.push(Uint8Array.of(80,75,3,4),H,name,body);
+    const t=new DataView(new ArrayBuffer(14));t.setUint32(10,off,true);cd.push(Uint8Array.of(80,75,1,2,20,0),H,new Uint8Array(t.buffer),name);
+    off+=30+name.length+body.length}
+  const size=cd.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...out,...cd,e.buffer],{type:'application/zip'})}
+async function all(){
+  const ps=parts(),files=[];let i=0;
+  for(const{s,q}of ps){say(`Building parts: ${++i} of ${ps.length}`);await tick();files.push({name:fname(s,q),data:one(s)})}
+  let t='WARNING: PLASTIC BURNS\n'+$('fire').innerText.split('\n').filter(x=>x.trim()).slice(1).join('\n')+'\n\nCANDLE HOLDER SET\nAssembly order, bottom to top.\n';
+  act().forEach((l,j)=>{t+=`\nHolder ${j+1}\n`+l.map(p=>`  ${title(p)}, ${sub(p)}${p.k==='top'?'':', '+colName(p.c)}${p.k==='arm'?', rotation '+p.a+'°':''}`).join('\n')+'\n'});
+  t+=`\nPRINT LIST\n`+ps.map(({s,q})=>`  ${q} × ${fname(s,q)}`).join('\n');
+  t+=`\n\nNo supports. 3-4 walls, 15% infill, base 35%.\nTops and arms: PETG or ASA.\nClearance ${S.P.fit} mm, ribs ${S.P.crush} mm, tealight cup Ø${S.P.tea} × ${S.P.teaH} mm.\n`;
+  t+=`\nMade with https://${G.SITE}\n`;
+  files.push({name:'assembly.txt',data:new Blob(['\ufeff'+t])});say('Packing…');await tick();return zip(files)}
+
+// ---------- buttons ----------
+const ins=p=>edit(()=>{const l=cur(),i=sel>0&&sel<l.length-1?sel+1:l.length-1;l.splice(i,0,p);sel=i});
+$('addseg').onclick=()=>{const l=cur(),t=Object.keys(G.FORMS),c=[BL,RD,OR,YL];ins(seg(t[Math.random()*7|0],[30,45][Math.random()*2|0],c[Math.random()*4|0],l[Math.max(1,sel)]?.d||45))};
+$('addarm').onclick=()=>{const n=cur().filter(p=>p.k==='arm').length;ins(arm(1,(15+n*120)%360,[YL,RD,BL,OR][n%4]))};
+$('dup').onclick=()=>{edit(()=>{S.set.splice(S.cur+1,0,structuredClone(cur()));S.set.length=Math.min(8,S.set.length);S.n++;S.cur++});onCount()};
+$('del').onclick=()=>edit(()=>{S.set.splice(S.cur,1);S.n--;S.cur=Math.max(0,S.cur-1);sel=1});
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());snap.k=null;sel=Math.min(sel,cur().length-1);fields();draw();onCount(true)}};
+$('rnd').onclick=()=>edit(()=>{const r=a=>a[Math.random()*a.length|0],pal=[...COL].sort(()=>Math.random()-.5).slice(0,4).map(c=>c[0]);let last='',lc='';
+  const c=()=>{let x;do x=r(pal);while(x===lc);return lc=x},f=()=>{let x;do x=r(Object.keys(G.FORMS));while(x===last);return last=x},l=[{...base(c()),f:r(['square','round'])}],n=3+(Math.random()*3|0),at=1+(Math.random()*(n-1)|0);let a=15*(Math.random()*24|0);
+  for(let i=0;i<n;i++){l.push(seg(f(),r([15,30,30,45,45,60]),c(),r([45,45,45,35,55])));if(i===at-1||(i===at&&Math.random()<.5)){l.push(arm(r([1,2]),a%360,c()));a+=90}}
+  l.push(top(r(Object.keys(TOPS)),c()));S.set[S.cur]=l;sel=-1});
+$('dl').onclick=()=>save('candle-holders.zip',all);
+$('test').onclick=()=>save('fit_test.stl',()=>new Blob([G.stl(G.fitTest(S.P))]));
+const TEAS=[['Standard','',39,15],['Tall','',39,22],['Maxi','',59,20]];let own=false;
+function fields(){
+  const{tea:D,teaH:H}=S.P,hit=TEAS.findIndex(t=>t[2]===D&&t[3]===H),me=own||hit<0,f=x=>String(x);
+  const b=(n,sm,on,fn)=>{const e=btn(n,fn,on);e.append(el('small',{textContent:sm}));return e};
+  $('teas').replaceChildren(...TEAS.map(([n,t,d,h],i)=>b(n,`Ø${d} × ${h} mm`,!me&&hit===i,()=>{own=false;edit(()=>{S.P.tea=d;S.P.teaH=h});fields()})),b('Custom','enter your size',me,()=>{own=true;fields();$('p-tea').focus()}));
+  $('own').hidden=!me;
+  // cross-section of the recess, to scale
+  const k=Math.min(2.6,150/D,78/H),w=D*k,h=H*k,x=16+(160-w)/2,y=112-6*k*.6-2*k-h,top=y+5*k,bot=y+h+2*k,g=.75*k,q=3.2*k;
+  $('cut').setAttribute('aria-label',`Cross-section: cup ${f(H)} mm, plastic ${f(H-5)} mm, metal rim 5 mm above the plastic`);
+  $('cut').innerHTML=`<path d="M${x-g-q} ${top}h${q}V${bot}h${w+2*g}V${top}h${q}V${bot+q}H${x-g-q}Z" fill="#ef7d22"/>
+   <path d="M${x} ${y}V${y+h}H${x+w}V${y}" fill="#fffaf0" stroke="#8d8d99" stroke-width="3"/>
+   <path d="M${x+w/2} ${y+2}v-7" stroke="#2a2020" stroke-width="2"/><path d="M${x+w/2} ${y-22}q8 12 0 18q-8 -6 0 -18" fill="#ffb21e"/>
+   <path d="M${x+w+g+q+4} ${y}H214M${x+w+g+q+4} ${top}H214M206 ${y}V${top}" stroke="currentColor" stroke-width="1.5" fill="none"/>
+   <text x="220" y="${(y+top)/2+5}">5 mm of metal</text><text x="220" y="${top+26}">cup ${f(H)} mm</text><text x="220" y="${top+44}">plastic ${f(H-5)} mm</text>`;for(const k in S.P)$('p-'+k).value=S.P[k]}
+for(const k in DEF.P)$('p-'+k).onchange=e=>{const v=e.target.value;edit(()=>{const t=clean({...S,P:{...S.P,[k]:v===''?NaN:v}});S.P=t.P});fields()};
+if(!inClaude){$('link').hidden=false;$('link').onclick=async()=>{const u=location.href.split('#')[0]+'#s-'+enc({...S,set:act()});try{await navigator.clipboard.writeText(u);say('Link copied.')}catch{location.hash='s-'+enc({...S,set:act()});say('The link is now in the address bar.')}}}
+
+// ---------- scene ----------
+let scene=()=>{},under=()=>{};
+fields();draw();
+try{
+ const THREE=await import('three'),{OrbitControls}=await import('orbit');
+ const st=$('stage'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,10,6000),root=new THREE.Group();root.rotation.x=-Math.PI/2;sc.add(root);
+ const low=new THREE.DirectionalLight('#ffffff',1.5);low.position.set(-250,-160,300);sc.add(low);
+ const hemi=new THREE.HemisphereLight('#ffffff','#a98fdc',1.9),sun=new THREE.DirectionalLight('#fff4e0',2.6),rim=new THREE.DirectionalLight('#d9c8ff',.9);
+ sun.position.set(-300,520,420);rim.position.set(400,200,-300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.6;
+ R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;sc.add(hemi,sun,sun.target,rim);
+ const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.62,flatShading:true,...o});
+ const mats=new Map(),mOf=(c,on)=>{const k=c+on;if(!mats.has(k))mats.set(k,mat(c,on?{emissive:c,emissiveIntensity:.28}:{}));return mats.get(k)};
+ const gOf=g=>{if(!g.three){const b=g.three=new THREE.BufferGeometry();b.setAttribute('position',new THREE.BufferAttribute(g.pos,3));b.setIndex(new THREE.BufferAttribute(g.idx,1));b.computeBoundingBox();b.computeBoundingSphere()}return g.three};
+ const inkM=new THREE.MeshBasicMaterial({color:'#120a24',transparent:true,opacity:.5,side:THREE.DoubleSide}),inks=new Map(),inlayOf=w=>{if(!inks.has(w)){const q=G.inlay(w),b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(q.pos,3));b.setIndex(q.idx);inks.set(w,b)}return inks.get(w)};
+ // shape thumbnails
+ {R.setPixelRatio(1);R.setSize(128,128,false);R.shadowMap.enabled=false;const c2=new THREE.PerspectiveCamera(24,1,1,900);c2.position.set(60,85,150);c2.lookAt(0,24,0);
+  const m=new THREE.Mesh(new THREE.BufferGeometry(),mat('#ef7d22'));root.add(m);
+  for(const t in G.FORMS){m.geometry=gOf(geo({k:'seg',t,h:45,d:45}));R.render(sc,c2);thumbs[t]=R.domElement.toDataURL()}
+  root.remove(m);R.shadowMap.enabled=true;R.setPixelRatio(Math.min(2,devicePixelRatio))}
+ R.domElement.tabIndex=0;R.domElement.setAttribute('aria-label','Candle holder set. Drag to rotate, tap a part to select it');st.prepend(R.domElement);$('wait').remove();
+ const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=!still;ctl.maxPolarAngle=2.95;ctl.minDistance=150;ctl.maxDistance=3500;
+ const floorM=new THREE.ShadowMaterial({opacity:.24}),floor=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),floorM);floor.receiveShadow=true;floor.position.z=-.3;root.add(floor);
+ const cy=(r,h)=>{const g=new THREE.CylinderGeometry(r,r,h,48);g.rotateX(Math.PI/2);g.translate(0,0,h/2);return g};
+ const cupM=new THREE.MeshStandardMaterial({color:'#d9d9de',metalness:.7,roughness:.35}),wax=new THREE.MeshStandardMaterial({color:'#fffaf0',roughness:.5}),wick=new THREE.MeshBasicMaterial({color:'#2a2020'}),
+  flM=new THREE.MeshBasicMaterial({color:'#ffd873'}),flG=new THREE.SphereGeometry(3.2,16,16);flG.scale(1,1,2.5);flG.translate(0,0,8);
+ const wkG=cy(.7,5),wxG=cy(1,1.5),flames=[],lights=Array.from({length:10},()=>{const p=new THREE.PointLight('#ffa040',0,420,1);sc.add(p);return p});
+ let night=false,solo=innerWidth<861,dirty=true,anim=null,seen=new Set(),tgt=null;
+ const candle=(g,z)=>{const r=S.P.tea/2-.4,h=S.P.teaH,a=new THREE.Mesh(cy(r,h),cupM);a.position.z=z;a.castShadow=true;g.add(a);
+  const w=new THREE.Mesh(wxG,wax);w.scale.set(r-1,r-1,1);w.position.z=z+h-1.3;g.add(w);
+  const k=new THREE.Mesh(wkG,wick);k.position.z=z+h-2;g.add(k);const f=new THREE.Mesh(flG,flM);f.position.z=z+h-1;f.visible=night;g.add(f);flames.push(f)};
+ const holders=new THREE.Group();root.add(holders);let picks=[];
+ scene=(refit=true)=>{
+  holders.traverse(o=>{if(o.isMesh&&!o.userData.keep&&o.geometry.type==='CylinderGeometry'&&o.geometry!==wkG&&o.geometry!==wxG)o.geometry.dispose()});
+  holders.clear();flames.length=0;picks=[];let x=0;const boxes=[],now=new Set();
+  act().forEach((l,j)=>{const g=new THREE.Group();let z=0;holders.add(g);
+   l.forEach((p,i)=>{const s=spec(l,i),pg=new THREE.Group();pg.position.z=z;pg.rotation.z=(p.a||0)*Math.PI/180;g.add(pg);
+    const m=new THREE.Mesh(gOf(geo(s)),mOf(p.c,j===S.cur&&i===sel));m.castShadow=m.receiveShadow=true;m.userData={j,i,keep:1};pg.add(m);picks.push(m);
+    if(p.k==='base')pg.add(new THREE.Mesh(inlayOf(p.w),inkM));
+    const dm=G.dims(S.P);
+    if(p.k==='arm')for(let k=0;k<p.n;k++){const h=new THREE.Group(),a=k*2*Math.PI/p.n,L=G.armLen(p.d,S.P);h.position.set(L*Math.cos(a),L*Math.sin(a),0);pg.add(h);candle(h,G.FLOOR+2)}
+    if(p.k==='top')candle(pg,p.f==='bowl'?G.bowl(S.P).top-G.rec(S.P)+2:G.SOCK+dm.cone+5);
+    z+=hOf(p)});
+   g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);const w=b.max.x-b.min.x;g.position.x=x-b.min.x;x+=w+16;boxes[j]=g});
+  root.updateMatrixWorld(true);
+  boxes.forEach((g,j)=>g.visible=!solo||j===S.cur);
+  const b=new THREE.Box3();boxes.forEach(g=>{if(g.visible)b.union(new THREE.Box3().setFromObject(g))});
+  const c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
+  sun.position.set(c.x-280,560,420);sun.target.position.copy(c);const q=Math.max(sz.x,sz.y)/2+120,k=sun.shadow.camera;k.left=k.bottom=-q;k.right=k.top=q;k.far=2200;k.updateProjectionMatrix();
+  if(refit)tgt={c,sz,go:true};aim();lamps();dirty=true};
+ function aim(){if(!tgt?.go||!st.clientHeight)return;tgt.go=false;const v=Math.tan(cam.fov*Math.PI/360),asp=st.clientWidth/st.clientHeight,small=innerWidth<861,
+   d=Math.max(tgt.sz.y*(small?1.42:1.3)/2/v,tgt.sz.x*1.12/2/v/asp)+tgt.sz.z/2;
+  let dir=cam.position.clone().sub(ctl.target);if(dir.length()<1||!aim.ok){dir.set(.12,.2,1);aim.ok=1}dir.normalize();
+  const c=tgt.c.clone();c.y-=tgt.sz.y*(small?.05:.03);const from={p:cam.position.clone(),t:ctl.target.clone()},to={p:c.clone().addScaledVector(dir,d),t:c};
+  if(still||!aim.first){cam.position.copy(to.p);ctl.target.copy(to.t);aim.first=1;ctl.update()}else anim={from,to,s:performance.now()}}
+ under=()=>{const c=new THREE.Vector3(holders.children[S.cur].position.x,0,0);const v=Math.tan(cam.fov*Math.PI/360),d=cur()[0].w*2/2/v/Math.min(1,cam.aspect);
+  anim={from:{p:cam.position.clone(),t:ctl.target.clone()},to:{p:c.clone().add(new THREE.Vector3(0,-d*.95,d*.3)),t:c},s:still?0:performance.now()}};
+ const v3=new THREE.Vector3();
+ function lamps(){const f=flames.filter(f=>{let o=f,v=true;while(o){if(o!==f&&!o.visible)v=false;o=o.parent}return v}),step=Math.max(1,f.length/lights.length);
+  lights.forEach((L,i)=>{const q=f[Math.floor(i*step)];L.userData.on=!!q&&i*step<f.length;if(L.userData.on){q.getWorldPosition(v3);L.position.copy(v3);L.position.y+=10}L.intensity=night&&L.userData.on?130:0});
+  flames.forEach(f=>f.visible=night);hemi.intensity=night?.4:1.9;sun.intensity=night?.12:2.6;rim.intensity=night?.25:.9;low.intensity=night?.1:.7;floorM.opacity=night?.5:.24;dirty=true}
+ let down=null;const cv=R.domElement,ray=new THREE.Raycaster();
+ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];anim=null});
+ cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const r=cv.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
+  const h=ray.intersectObjects(picks.filter(m=>holders.children[m.userData.j].visible),false)[0];if(!h)return;const{i,j}=h.object.userData;S.cur=j;sel=i;draw(null,false);
+  document.querySelector('.part[aria-expanded=true]')?.scrollIntoView({block:innerWidth<861?'nearest':'center',behavior:still?'auto':'smooth'})});
+ $('night').onclick=()=>{night=!night;$('night').setAttribute('aria-pressed',night);$('night').textContent=night?'Blow out':'Light candles';st.classList.toggle('night',night);lamps()};
+ const soloB=()=>{const m=innerWidth<861;$('one').textContent=solo?(m?'All':'Show all'):(m?'One':'Show one')};soloB();$('one').removeAttribute('aria-pressed');
+ const oneB=()=>{$('one').hidden=S.n<2};oneB();onCount=keep=>{oneB();if(!keep&&solo&&S.n>1){solo=false;soloB();scene()}};
+ $('one').onclick=()=>{solo=!solo;soloB();scene()};
+ ctl.addEventListener('change',()=>dirty=true);
+ const ro=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(tgt)tgt.go=true;aim();dirty=true});ro.observe(st);
+ R.setAnimationLoop(t=>{
+  if(anim){const k=Math.min(1,(performance.now()-anim.s)/420),e=1-(1-k)**3;cam.position.lerpVectors(anim.from.p,anim.to.p,e);ctl.target.lerpVectors(anim.from.t,anim.to.t,e);if(k>=1)anim=null;dirty=true}
+  ctl.update();
+  if(night&&!still){flames.forEach((f,i)=>{const s=1+.13*Math.sin(t*.011+i*2.1)+.08*Math.sin(t*.023+i);f.scale.set(1,1,s)});lights.forEach((L,i)=>{if(L.userData.on)L.intensity=130*(1+.1*Math.sin(t*.009+i*1.7))});dirty=true}
+  if(dirty){dirty=false;R.render(sc,cam)}});
+ draw();
+}catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view did not load. Check your connection and reload. You can still build a set and download STL files without it.'}
+</script>
+</body>
+</html>
