@@ -194,7 +194,7 @@ function underside(ring,z0,w){ // flat bottom with the mark cut in; ring = outer
 function inlay(w){const pos=[],idx=[],k=w*.72/1000;for(const g of MARK){const f=[],h=[];for(const c of g){if(f.length)h.push(f.length/2);f.push(...c)}
   const o=pos.length/3;for(let i=0;i<f.length;i+=2)pos.push(f[i]*k,f[i+1]*k,DEEP-.05);idx.push(...earcut(f,h).map(i=>i+o))}return{pos,idx}} // dark letters, preview only
 const armLen=(d,P)=>{const o=(P.tea+1.5)/2+2.4;return Math.max(39.35+o,d/2+16.85+o)};
-const bowl=P=>{const t=(P.tea+1.5)/2,R=rec(P),B=Math.max(t+7.75,Math.hypot(t+2.5,R)),k=Math.sqrt(B*B-19*19),neck=Math.max(10,15.5+R-k);return{B,neck,top:neck+k}};
+const bowl=P=>{const t=(P.tea+1.5)/2,R=rec(P),B=Math.max(t+7.75,Math.hypot(t+2.5,R)),q=B/Math.SQRT2,k=q>19?2*q-19:Math.sqrt(B*B-19*19),neck=Math.max(10,15.5+R-k);return{B,q,neck,top:neck+k}}; // below 45° the ball turns into a cone, so it prints neck down without supports
 const dims=P=>{const sd=PEG+P.fit+HC;return{sr:sd/2,br:ROD/2,cone:(sd-ROD)/2,tl:(P.tea+1.5)/2}};
 const crushR=(P,t)=>P.crush>0&&Math.abs(PEG/2*wrap(t-45,90)*rad)<.6?P.crush:0;
 
@@ -311,7 +311,7 @@ function build(s,P,lo){
   const R=s.d/2,REC=rec(P);
   if(s.f==='tea'){const o=(P.tea+12)/2,fl=SOCK+d.cone+3,H=REC+fl,mid=Math.max(d.tl+2.5,R+(o-R)*(fl-1)/H);
     return merge([loft([...inner,{z:0,r:R-CH},{z:CH,r:R},{z:fl-1,r:mid},{z:H-CH,r:o},{z:H,r:o-CH},{z:H,r:d.tl},{z:H-REC,r:d.tl},{z:H-REC,pole:1}],n),...ribs(P,H)])}
-  const{B,neck,top}=bowl(P),k=24,sph=[];for(let i=0;i<=k;i++){const z=neck+(top-neck)*i/k;sph.push({z,r:Math.sqrt(B*B-(top-z)**2)})}
+  const{B,q,neck,top}=bowl(P),k=24,sph=[];for(let i=0;i<=k;i++){const z=neck+(top-neck)*i/k;sph.push({z,r:top-z>q&&q>19?2*q-(top-z):Math.sqrt(B*B-(top-z)**2)})}
   return merge([loft([...inner,{z:0,r:19-CH},{z:CH,r:19},...sph,{z:top,r:d.tl},{z:top-REC,r:d.tl},{z:top-REC,pole:1}],n),...ribs(P,top)]);
 }
 function fitTest(P){
@@ -322,9 +322,9 @@ function fitTest(P){
   return merge(sh)}
 // weight estimate: 3 walls + infill
 const grams=(m,inf)=>{const s=Math.min(m.v,m.a*1.0);return 1.24e-3*(s+inf*(m.v-s))};
-function stl(g,flip){ // binary STL; flip: the bowl prints upside down
+function stl(g){ // binary STL
   const n=g.idx.length/3,b=new ArrayBuffer(84+50*n),v=new DataView(b),p=g.pos,hd='Candle holder part. Made with https://'+SITE;for(let i=0;i<hd.length;i++)v.setUint8(i,hd.charCodeAt(i));v.setUint32(80,n,true);let o=84;
-  for(let i=0;i<n;i++){const q=[];for(let j=0;j<3;j++){const k=g.idx[i*3+j]*3;q.push(p[k],flip?-p[k+1]:p[k+1],flip?flip-p[k+2]:p[k+2])}
+  for(let i=0;i<n;i++){const q=[];for(let j=0;j<3;j++){const k=g.idx[i*3+j]*3;q.push(p[k],p[k+1],p[k+2])}
     const ux=q[3]-q[0],uy=q[4]-q[1],uz=q[5]-q[2],wx=q[6]-q[0],wy=q[7]-q[1],wz=q[8]-q[2];
     let a=uy*wz-uz*wy,c=uz*wx-ux*wz,e=ux*wy-uy*wx;const l=Math.hypot(a,c,e)||1;
     for(const x of[a/l,c/l,e/l,...q]){v.setFloat32(o,x,true);o+=4}o+=2}
@@ -454,7 +454,7 @@ function draw(key,refit){
 // ---------- files ----------
 let sv=null;const ready=inClaude?window.claude.use('downloads').then(d=>sv=d).catch(()=>null):null;
 const say=t=>{$('msg').textContent=t};const tick=()=>new Promise(r=>setTimeout(r,20));
-const one=s=>new Blob([G.stl(geo(s,false),s.f==='bowl'?G.bowl(S.P).top:0)],{type:'model/stl'});
+const one=s=>new Blob([G.stl(geo(s,false))],{type:'model/stl'});
 let busy=false;
 async function save(name,make){
   if(busy)return;busy=true;$('dl').disabled=true;
