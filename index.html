@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Candle holder builder</title>
+<meta name="description" content="Free builder for tealight holders you can 3D print. Pick shapes, colours and candle size, see your set in 3D and download STL files with instructions.">
+<meta property="og:title" content="Candle holder builder">
+<meta property="og:description" content="Free builder for tealight holders you can 3D print. Design your set and download the STL files.">
 <meta name="claude:search" content="Modular tealight holder configurator for 3D printing. Stack colourful segments, arms and tops, pick your tealight size, change shape, height, diameter and colour, see the set in 3D with lit candles and download the STL files. Bright lilac stage with glossy plastic parts. Also: candlestick generator, parametric STL maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@800&display=swap">
@@ -28,7 +31,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #stage{position:relative;background:var(--stage);transition:background .5s;overflow:hidden;color:#1d1433}
 #stage.night{background:#150d26;color:#f3edff}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
-#stage h1{position:absolute;left:20px;top:18px;font-size:clamp(20px,2.6vw,36px);max-width:12em;pointer-events:none}
+#stage header{position:absolute;left:20px;top:18px;right:20px;pointer-events:none}#stage h1{font-size:clamp(20px,2.6vw,36px);max-width:12em}#stage header p{margin:6px 0 0;font-weight:500;line-height:1.3;max-width:30ch}
 #tools{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none}
 #tools button{pointer-events:auto;background:#fff;color:#1d1433}
 #tools button[aria-pressed=true]{background:#1d1433;color:#fff}
@@ -40,7 +43,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(max-width:860px){
  #app{display:block;height:auto}
  #stage{position:sticky;top:0;height:50vh;height:50svh;z-index:2}
- #stage h1{left:16px;top:12px;font-size:18px}
+ #stage header{left:16px;top:10px;right:16px}#stage h1{font-size:18px}#stage header p{font-size:14px;margin-top:3px;max-width:none}
  #tools{left:8px;right:8px;bottom:8px}#tools .row{gap:6px}#tools .row{flex-wrap:nowrap}#tools button{padding:6px 9px;font-size:14px;white-space:nowrap}
  #risk{left:8px;right:8px;bottom:60px;font-size:15px;padding:8px 8px 8px 12px}#risk button{padding:6px 10px}
  #panel{overflow:visible;padding:16px 16px 48px}
@@ -48,7 +51,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 <div id="app">
 <section id="stage" aria-label="3D view of your set">
- <h1>Candle holder builder</h1>
+ <header><h1>Candle holder builder</h1><p>Free tool: design a tealight holder and 3D print it</p></header>
  <div id="wait">Loading parts…</div>
  <div id="risk" role="alert" hidden><p><b>Fire risk.</b> A candle burns right under another arm.</p><button id="fix">Turn arms apart</button></div>
  <div id="tools"><div class="row">
@@ -60,15 +63,29 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </section>
 <main id="panel">
 <style>
-#fire{background:#c62d1f;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:24px}
-#fire h2{font-size:19px;margin-bottom:8px}#fire p{margin:0 0 6px}#fire p:last-child{margin:0}
+#intro{margin:0 0 16px}
+#fire{background:#c62d1f;color:#fff;border-radius:16px;padding:16px;margin-bottom:24px}
+#fire h2{font-size:19px;margin-bottom:12px}#fire>p{margin:12px 0 0}
+.pics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pics li{background:#fff;color:#1d1433;border-radius:10px;padding:6px 6px 8px;font-size:13px;line-height:1.25;font-weight:500}
+.pics svg{display:block;width:100%;height:auto;margin-bottom:4px}
+dialog{border:0;border-radius:20px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);background:#c62d1f;color:#fff}
+dialog::backdrop{background:#150d26cc}
+dialog h2{font-size:22px}dialog p{margin:12px 0}
+dialog .row button{flex:1 1 160px;background:#fff;color:#1d1433;font-weight:700}dialog .row button+button{flex:0 1 auto;background:none;color:#fff;font-weight:500}
 </style>
+<p id="intro">Build your own set from modular parts, pick the colours, and download free STL files for your 3D printer. The ZIP includes an illustrated PDF with detailed printing, assembly and fire safety instructions.</p>
 <section id="fire" role="note">
  <h2>Plastic burns. Keep the flame away from it</h2>
- <p><b>Use only tealights in aluminium cups</b>, the size you pick here or taller. The metal rim must stand above the plastic.</p>
- <p><b>Never put one candle under another.</b> An arm above a flame can catch fire. Turn the arms apart and leave at least 10 cm of free space above every flame.</p>
- <p>Never use ordinary candles, tealights without a cup, or tealights in clear plastic cups. As they burn down, they can set the holder on fire. Never leave a flame unattended.</p>
+ <ul class="pics"></ul>
+ <p>Use the tealight size you pick here or taller. Leave at least 10 cm of free space above every flame.</p>
 </section>
+<dialog id="ask" aria-labelledby="askh">
+ <h2 id="askh">Before you print: plastic burns</h2>
+ <ul class="pics" style="margin-top:12px"></ul>
+ <p>Only tealights in metal cups. Never one candle under another. Never unattended.</p>
+ <div class="row"><button id="yes">I understand, download</button><button id="no">Cancel</button></div>
+</dialog>
 <style>
 #size .row{margin-bottom:12px}#size .row button{flex:1 1 104px;line-height:1.25;padding:8px 6px}#size .row small{display:block;font-weight:400;font-size:14px}
 #cut{display:block;width:100%;height:auto;max-width:360px;margin:4px auto 0}
@@ -150,7 +167,7 @@ details p,details li{max-width:62ch}
  <button id="dl" style="margin-top:14px">Download the whole set, ZIP</button>
  <p id="msg" role="status"></p>
  <button id="link" hidden>Copy link to this set</button>
- <details id="fd"><summary>Single STL files</summary><ul id="files"></ul></details>
+ <details id="fd"><summary>Single STL files</summary><button id="pdf">Instructions, PDF</button><ul id="files"></ul></details>
  <details><summary>Fit for your printer</summary>
   <div class="num"><label for="p-fit">Socket clearance, mm<small>Higher: parts slide in more easily</small></label><input id="p-fit" type="number" inputmode="decimal" min="-0.2" max="0.8" step="0.05"></div>
   <div class="num"><label for="p-crush">Ribs on the peg, mm<small>Higher: tighter joint</small></label><input id="p-crush" type="number" inputmode="decimal" min="0" max="0.6" step="0.05"></div>
@@ -160,6 +177,7 @@ details p,details li{max-width:62ch}
  </details>
  <details><summary>How to print</summary>
   <ul>
+   <li>The PDF in the ZIP has the full instructions: what to print, in which order to stack it, and how to use it safely.</li>
    <li>No supports needed. Parts are already the right way down.</li>
    <li>3–4 walls, 15% infill for segments and 35% for the base. Textures look better at 0.15 mm layers.</li>
    <li>Print tops and arms in PETG or ASA: PLA starts to soften at about 55–60 °C.</li>
@@ -473,7 +491,7 @@ const say=t=>{$('msg').textContent=t};const tick=()=>new Promise(r=>setTimeout(r
 const one=s=>new Blob([G.stl(geo(s,false))],{type:'model/stl'});
 let busy=false;
 async function save(name,make){
-  if(busy)return;busy=true;$('dl').disabled=true;
+  if(busy||!await ask())return;busy=true;$('dl').disabled=true;
   try{say('Preparing the file…');await tick();const data=await make();
     if(inClaude){await ready;if(!sv){say('Downloads do not work in this view. Open the page in a browser while signed in.');return}await sv.save({filename:name,data})}
     else{const a=el('a',{href:URL.createObjectURL(data),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
@@ -497,12 +515,77 @@ async function zip(files){
 async function all(){
   const ps=parts(),files=[];let i=0;
   for(const{s,q}of ps){say(`Building parts: ${++i} of ${ps.length}`);await tick();files.push({name:fname(s,q),data:one(s)})}
-  let t='WARNING: PLASTIC BURNS\n'+$('fire').innerText.split('\n').filter(x=>x.trim()).slice(1).join('\n')+'\n\nCANDLE HOLDER SET\nAssembly order, bottom to top.\n';
+  let t='WARNING: PLASTIC BURNS\nSee the pictures in 0_READ_FIRST_fire_safety_and_assembly.pdf\n'+RULES.map(x=>'- '+x).join('\n')+'\n\nCANDLE HOLDER SET\nAssembly order, bottom to top.\n';
   act().forEach((l,j)=>{t+=`\nHolder ${j+1}\n`+l.map(p=>`  ${title(p)}, ${sub(p)}${p.k==='top'?'':', '+colName(p.c)}${p.k==='arm'?', rotation '+p.a+'°':''}`).join('\n')+'\n'});
   t+=`\nPRINT LIST\n`+ps.map(({s,q})=>`  ${q} × ${fname(s,q)}`).join('\n');
   t+=`\n\nNo supports. 3-4 walls, 15% infill, base 35%.\nTops and arms: PETG or ASA.\nArms turn freely: when you assemble, never leave one candle under another.\nClearance ${S.P.fit} mm, ribs ${S.P.crush} mm, tealight cup Ø${S.P.tea} × ${S.P.teaH} mm.\n`;
   t+=`\nMade with https://${G.SITE}\n`;
-  files.push({name:'assembly.txt',data:new Blob(['\ufeff'+t])});say('Packing…');await tick();return zip(files)}
+  files.push({name:'assembly.txt',data:new Blob(['\ufeff'+t])});say('Drawing the instructions…');await tick();files.unshift({name:'0_READ_FIRST_fire_safety_and_assembly.pdf',data:await pdf()});say('Packing…');await tick();return zip(files)}
+
+// ---------- safety pictures: the same ones on the page, before a download and in the PDF ----------
+const fl=(x,y,k=1,c='#ffb21e')=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 0C-7-5-6-13 0-22C6-13 7-5 0 0Z" fill="${c}"/>`,
+ fire=(x,y,k=1)=>fl(x,y,k*1.5,'#e0301e')+fl(x,y,k*.8),
+ teal=(x,y)=>`<rect x="${x-13}" y="${y-9}" width="26" height="11" fill="#fffaf0" stroke="#8f929e" stroke-width="2.5"/>`+fl(x,y-10,.7),
+ armP=(x,y,d,c)=>`<path d="M${x} ${y+2}h${d*34}" stroke="${c}" stroke-width="5"/><rect x="${x+d*34-16}" y="${y-4}" width="32" height="10" rx="2" fill="${c}"/>`+teal(x+d*34,y-4),
+ tower=(x,c)=>c.map((k,i)=>`<rect x="${x-11}" y="${78-i*14}" width="22" height="14" rx="2" fill="${k}"/>`).join('')+`<rect x="${x-22}" y="92" width="44" height="7" rx="2" fill="#1f3a93"/>`,
+ OR1='#ef7d22',mark=ok=>ok?'<circle cx="16" cy="16" r="12" fill="#1d7a3a"/><path d="M10 16l4.5 5L23 11" stroke="#fff" stroke-width="3.5" fill="none"/>':'<circle cx="16" cy="16" r="12" fill="#d11f10"/><path d="M11 11l10 10M21 11L11 21" stroke="#fff" stroke-width="3.5"/>',
+ pic=(ok,b)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 104" width="480" height="416" aria-hidden="true">${b}${mark(ok)}</svg>`;
+const SAFE=[
+ [1,'Tealight in an aluminium cup, metal rim above the plastic',`<path d="M24 64h7v24h58V64h7v32H24Z" fill="${OR1}"/><rect x="35" y="57" width="50" height="28" fill="#fffaf0"/><path d="M34 48v38h52V48" fill="none" stroke="#8f929e" stroke-width="4"/>${fl(60,56,1.3)}`],
+ [0,'No tealights without a cup or in a plastic cup',`<path d="M24 60h7v28h58V60h7v36H24Z" fill="${OR1}"/><rect x="31" y="66" width="58" height="22" fill="#fffaf0"/>${fl(60,65,1.1)}${fire(29,62)}${fire(91,62)}`],
+ [0,'No ordinary candles: they burn down into the plastic',`<path d="M50 62V14h20v48" fill="none" stroke="#a9a3b8" stroke-width="2" stroke-dasharray="4 4"/><path d="M38 62h12v18h20V62h12l5 34H33Z" fill="${OR1}"/><rect x="50" y="66" width="20" height="14" fill="#fffaf0"/>${fire(60,66,1.3)}${fire(43,64,.8)}${fire(77,64,.8)}`],
+ [1,'Arms turned apart, free space above every flame',tower(60,['#d7392b','#f2c230','#ef7d22','#d7392b'])+armP(49,74,-1,'#f2c230')+armP(71,46,1,'#ef7d22')],
+ [0,'Never one candle under another arm',tower(48,['#d7392b','#2b5fc4','#ef7d22','#d7392b'])+armP(59,82,1,'#2b5fc4')+armP(59,50,1,'#d7392b')+fire(88,72,.9)+fire(78,58,.7)+fire(108,58,.7)],
+ [0,'Never leave it alone or near curtains',`<path d="M78 6h36v92H92q-8-20 0-46T78 6Z" fill="#a88be0"/><path d="M90 6q12 26 6 46t4 46M103 6q6 40 3 92" stroke="#8465c4" stroke-width="2" fill="none"/>`+tower(44,['#d7392b','#f2c230','#ef7d22'])+`<path d="M32 50h24l5-12H27Z" fill="#d7392b"/>`+teal(44,38)+fire(86,46,1.1)+fire(94,66,.9)]];
+for(const u of document.querySelectorAll('.pics'))u.innerHTML=SAFE.map(([ok,t,b])=>`<li>${pic(ok,b)}${t}</li>`).join('');
+const RULES=['Use only tealights in aluminium cups, the size this set was made for or taller. The metal rim must stand above the plastic.','Never use ordinary candles, tealights without a cup, or tealights in plastic cups. As they burn down, they can set the holder on fire.','Never put one candle under another. An arm above a flame can catch fire. Arms turn freely, so check this every time you assemble the holder.','Leave at least 10 cm of free space above every flame.','Never leave a flame unattended. Keep it away from curtains, children and pets.'];
+const HOW=['No supports needed. Every part is already the right way down.','3-4 walls. Infill 15% for segments, 35% for the base.','0.15 mm layers look best on textures, 0.2 mm is fine for the rest.','Print tops and arms in PETG or ASA: PLA starts to soften at about 55-60 °C.','Print the fit test first if this is your first set. It is on the website under "Fit for your printer".','Stack the parts from the base up. Press each one down until there is no gap. The small ribs on the peg get crushed a little, that is what holds the parts.','For a tall holder, put an 8 mm wooden dowel through the middle.'];
+let shot=()=>null;
+async function pdf(){
+  const W=1240,H=1754,K=1.5,M=90,T='Unbounded, sans-serif',B='Onest, sans-serif',pages=[],ink='#1d1433';
+  await Promise.all(['800 40px Unbounded','400 24px Onest','700 24px Onest'].map(f=>document.fonts.load(f).catch(()=>0)));
+  let c,y;const page=()=>{const v=document.createElement('canvas');v.width=W*K;v.height=H*K;c=v.getContext('2d');c.scale(K,K);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.textBaseline='top';pages.push(v);y=M;
+     c.fillStyle='#6b6480';c.font=`400 20px ${B}`;c.fillText(`${G.SITE}   ·   page ${pages.length}`,M,H-62)},
+    text=(t,x,w,font,lh,col=ink)=>{c.font=font;c.fillStyle=col;let l='';for(const q of t.split(' ')){if(l&&c.measureText(l+' '+q).width>w){c.fillText(l,x,y);y+=lh;l=q}else l=l?l+' '+q:q}c.fillText(l,x,y);y+=lh},
+    need=h=>{if(y+h>H-100)page()},head=t=>{need(120);text(t,M,W-2*M,`800 34px ${T}`,46);y+=10},
+    list=(a,num)=>a.forEach((t,i)=>{need(90);c.fillStyle='#ef7d22';c.beginPath();c.arc(M+9,y+16,7,0,7);c.fill();text(t,M+36,W-2*M-36,`400 25px ${B}`,34);y+=10}),
+    img=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+  // 1. fire safety
+  page();c.fillStyle='#c62d1f';c.fillRect(0,0,W,250);y=62;text('Plastic burns.',M,W-2*M,`800 58px ${T}`,70,'#fff');text('Keep the flame away from it',M,W-2*M,`800 38px ${T}`,50,'#fff');
+  y=290;const cw=(W-2*M-40)/3,y0=y;
+  for(let i=0;i<6;i++){const[ok,t,b]=SAFE[i],x=M+(i%3)*(cw+20),top=y0+(i/3|0)*430;c.fillStyle=ok?'#e3f4e7':'#fde6e1';c.beginPath();c.roundRect(x,top,cw,410,18);c.fill();
+    c.drawImage(await img('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pic(ok,b))),x+10,top+10,cw-20,(cw-20)*104/120);y=top+20+(cw-20)*104/120;text(t,x+18,cw-36,`700 23px ${B}`,29,ok?'#145a2a':'#9c1509')}
+  y=y0+880;list(RULES);
+  // 2. the set
+  page();text('Your set',M,W-2*M,`800 52px ${T}`,70);
+  text(`Made for tealights Ø${S.P.tea} mm, at least ${S.P.teaH} mm high.`,M,W-2*M,`700 26px ${B}`,38);y+=12;
+  const pw=W-2*M,ph=620,im=shot(pw*K,ph*K);if(im){c.fillStyle='#c6b2ee';c.beginPath();c.roundRect(M,y,pw,ph,20);c.fill();c.drawImage(await img(im),M,y,pw,ph);y+=ph+36}
+  head('How to print and assemble');list(HOW);
+  // 3. holders, drawn as they stand
+  page();text('Assembly',M,W-2*M,`800 52px ${T}`,70);text('Start with number 1 at the bottom and work upwards.',M,W-2*M,`400 26px ${B}`,50);
+  const col=(W-2*M-40)/2,hh=l=>l.length*46+80;let row=y;
+  act().forEach((l,j)=>{const right=j%2;if(!right&&j){row+=Math.max(hh(act()[j-2]),hh(act()[j-1]))+20}
+    if(!right&&row+Math.max(hh(l),act()[j+1]?hh(act()[j+1]):0)>H-100){page();row=y}
+    const x=M+right*(col+40);y=row;text('Holder '+(j+1),x,col,`800 28px ${T}`,50);
+    [...l].reverse().forEach((p,q)=>{const n=l.length-q,s=spec(l,n-1),bw=p.k==='base'?120:p.k==='top'?74:s.d*1.4,yy=y;c.fillStyle=p.c;
+      if(p.k==='arm'){c.fillRect(x+62,yy+26,62,12);if(p.n>1)c.fillRect(x,yy+26,62,12)}
+      c.fillRect(x+62-bw/2,yy+(p.k==='base'?20:0),bw,p.k==='base'?22:42);c.strokeStyle='#0003';c.lineWidth=1;c.strokeRect(x+62-bw/2,yy+(p.k==='base'?20:0),bw,p.k==='base'?22:42);
+      c.fillStyle=ink;c.font=`700 23px ${B}`;c.fillText(`${n}. ${title(p)}`,x+146,yy);c.font=`400 19px ${B}`;c.fillStyle='#5f5578';c.fillText(`${sub(p)}${p.k==='top'?'':', '+colName(p.c)}`,x+146,yy+25);y=yy+46})});
+  // 4. files
+  page();text('Print list',M,W-2*M,`800 52px ${T}`,80);
+  for(const{s,q}of parts()){need(50);c.fillStyle=s.c;c.beginPath();c.arc(M+14,y+16,13,0,7);c.fill();c.strokeStyle='#0004';c.stroke();c.fillStyle=ink;c.font=`700 25px ${B}`;c.fillText(q+' ×',M+46,y);c.font=`400 24px ${B}`;c.fillText(fname(s,q),M+110,y);y+=46}
+  // every page is one JPEG inside a plain PDF
+  const E=new TextEncoder,out=[],off=[];let len=0;const put=b=>{b=typeof b==='string'?E.encode(b):b;out.push(b);len+=b.length},obj=(n,b)=>{off[n]=len;put(`${n} 0 obj\n`);b();put('\nendobj\n')};
+  put('%PDF-1.4\n%\xe2\xe3\n');const n=pages.length;
+  obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put(`<</Type/Pages/Count ${n}/Kids[${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`));
+  for(let i=0;i<n;i++){const j=new Uint8Array(await(await new Promise(k=>pages[i].toBlob(k,'image/jpeg',.85))).arrayBuffer()),cs='q 595 0 0 842 0 0 cm /I Do Q',a=3+i*3;
+    obj(a,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents ${a+1} 0 R/Resources<</XObject<</I ${a+2} 0 R>>>>>>`));
+    obj(a+1,()=>put(`<</Length ${cs.length}>>stream\n${cs}\nendstream`));
+    obj(a+2,()=>{put(`<</Type/XObject/Subtype/Image/Width ${W*K}/Height ${H*K}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`);put(j);put('\nendstream')})}
+  const x=len,cnt=3+n*3;put(`xref\n0 ${cnt}\n0000000000 65535 f \n`+Array.from({length:cnt-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${cnt}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(out,{type:'application/pdf'})}
+let agreed=false;
+const ask=()=>agreed?Promise.resolve(true):new Promise(ok=>{const d=$('ask');d.showModal();d.scrollTop=0;$('yes').onclick=()=>{agreed=true;d.close()};$('no').onclick=()=>d.close();d.onclose=()=>ok(agreed)});
 
 // ---------- buttons ----------
 const ins=p=>edit(()=>{const l=cur(),i=sel>0&&sel<l.length-1?sel+1:l.length-1;l.splice(i,0,p);sel=i;if(p.k==='arm')apart(l)});
@@ -517,6 +600,7 @@ $('rnd').onclick=()=>edit(()=>{const r=a=>a[Math.random()*a.length|0],pal=[...CO
   l.push(top(r(Object.keys(TOPS)),c()));apart(l);S.set[S.cur]=l;sel=-1});
 $('fix').onclick=()=>edit(()=>act().forEach(apart));
 $('dl').onclick=()=>save('candle-holders.zip',all);
+$('pdf').onclick=()=>save('candle-holder-instructions.pdf',pdf);
 $('test').onclick=()=>save('fit_test.stl',()=>new Blob([G.stl(G.fitTest(S.P))]));
 const TEAS=[['Standard','',39,15],['Tall','',39,22],['Maxi','',59,20]];let own=false;
 function fields(){
@@ -596,6 +680,9 @@ try{
   if(still||!aim.first){cam.position.copy(to.p);ctl.target.copy(to.t);aim.first=1;ctl.update()}else anim={from,to,s:performance.now()}}
  under=()=>{const c=new THREE.Vector3(holders.children[S.cur].position.x,0,0);const v=Math.tan(cam.fov*Math.PI/360),d=cur()[0].w*2/2/v/Math.min(1,cam.aspect);
   anim={from:{p:cam.position.clone(),t:ctl.target.clone()},to:{p:c.clone().add(new THREE.Vector3(0,-d*.95,d*.3)),t:c},s:still?0:performance.now()}};
+ shot=(w,h)=>{try{const o=[sel,solo,night];sel=-1;solo=false;night=false;scene(false);lamps();const b=new THREE.Box3().setFromObject(holders),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),k=new THREE.PerspectiveCamera(24,w/h,10,9000),v=Math.tan(12*Math.PI/180);
+  k.position.copy(c).add(new THREE.Vector3(.1,.22,1).normalize().multiplyScalar(Math.max(z.y*1.25/2/v,z.x*1.2/2/v/(w/h))+z.z));k.lookAt(c);
+  const pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(w,h,false);R.render(sc,k);const u=R.domElement.toDataURL();R.setPixelRatio(pr);R.setSize(st.clientWidth,st.clientHeight,false);[sel,solo,night]=o;scene(false);lamps();R.render(sc,cam);return u}catch(e){console.error(e);return null}};
  const v3=new THREE.Vector3();
  function lamps(){const f=flames.filter(f=>{let o=f,v=true;while(o){if(o!==f&&!o.visible)v=false;o=o.parent}return v}),step=Math.max(1,f.length/lights.length);
   lights.forEach((L,i)=>{const q=f[Math.floor(i*step)];L.userData.on=!!q&&i*step<f.length;if(L.userData.on){q.getWorldPosition(v3);L.position.copy(v3);L.position.y+=10}L.intensity=night&&L.userData.on?130:0});

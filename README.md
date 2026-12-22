@@ -2,7 +2,7 @@
 
 **Live site: https://candles.dasistkunst.com**
 
-A website for designing your own modular tealight holders and downloading STL files for 3D printing. Everything runs in the browser, no server needed.
+A free website for designing your own modular tealight holders and downloading STL files for 3D printing. Every ZIP includes an illustrated PDF with fire safety, printing and assembly instructions. Everything runs in the browser, no server needed.
 
 > **Plastic burns.** Use only tealights in aluminium cups, the size picked on the site or taller. The metal rim must stand 5 mm above the plastic. Never use ordinary candles, tealights without a cup, or tealights in plastic cups. Never put one candle under another: turn the arms apart and leave at least 10 cm of free space above every flame. Never leave a flame unattended.
 
