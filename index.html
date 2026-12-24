@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Candle holder builder</title>
+<title>Modular 3D printed candle holders</title>
 <meta name="description" content="Free builder for tealight holders you can 3D print. Pick shapes, colours and candle size, see your set in 3D and download STL files with instructions.">
-<meta property="og:title" content="Candle holder builder">
+<meta property="og:title" content="Modular 3D printed candle holders">
 <link rel="canonical" href="https://candles.dasistkunst.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://candles.dasistkunst.com/">
@@ -36,39 +36,41 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:100vh;height:100dvh}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 384px;height:100vh;height:100dvh}
 #stage{position:relative;background:var(--stage);transition:background .5s;overflow:hidden;color:#1d1433}
 #stage.night{background:#150d26;color:#f3edff}
+#view{position:absolute;inset:var(--cut,0px) 0 0}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
-#stage header{position:absolute;left:20px;top:18px;right:20px;pointer-events:none}#stage h1{font-size:clamp(20px,2.6vw,36px);max-width:12em}#stage header p{margin:6px 0 0;font-weight:500;line-height:1.3;max-width:30ch}
-#tools{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none}
-#tools button{pointer-events:auto;background:#fff;color:#1d1433}
-#tools button[aria-pressed=true]{background:#1d1433;color:#fff}
-.night #tools button[aria-pressed=true]{background:#ffc53d;color:#1d1433}
-#risk{position:absolute;left:12px;right:12px;bottom:72px;max-width:520px;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#c62d1f;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;line-height:1.3;z-index:1}
+#stage header{position:absolute;left:20px;top:18px;right:20px;pointer-events:none}#stage h1{font-size:clamp(24px,2.5vw,38px);max-width:13em}#stage header p{margin:6px 0 0;font-weight:500;line-height:1.3}
+#tools{position:absolute;left:16px;bottom:16px;display:flex;gap:10px;z-index:1}
+#tools button{width:56px;height:56px;padding:0;display:grid;place-items:center;border-radius:50%;background:#fff;color:#1d1433}
+#tools svg{width:30px;height:30px}
+#tools button[aria-pressed=true]{background:#ffc53d}
+#risk{position:absolute;left:12px;right:12px;bottom:84px;max-width:520px;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#c62d1f;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;line-height:1.3;z-index:1}
 #risk p{margin:0}#risk button{flex:none;background:#fff;color:#8f1a10;font-weight:700}
 #wait{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
 #panel{overflow-y:auto;padding:20px 20px 40px}
 @media(max-width:860px){
+ #acts{bottom:0!important}
  #app{display:block;height:auto}
- #stage{position:sticky;top:0;height:50vh;height:50svh;z-index:2}
- #stage header{left:16px;top:10px;right:16px}#stage h1{font-size:18px}#stage header p{font-size:14px;margin-top:3px;max-width:none}
- #tools{left:8px;right:8px;bottom:8px}#tools .row{gap:6px}#tools .row{flex-wrap:nowrap}#tools button{padding:6px 9px;font-size:14px;white-space:nowrap}
- #risk{left:8px;right:8px;bottom:60px;font-size:15px;padding:8px 8px 8px 12px}#risk button{padding:6px 10px}
+ #stage{position:sticky;top:-20vh;top:-20svh;height:70vh;height:70svh;z-index:2}
+ #stage header{left:16px;top:10px;right:16px}#stage h1{font-size:23px;max-width:none}#stage header p{font-size:15px;margin-top:4px;max-width:none}
+ #tools{left:10px;bottom:10px}#tools button{width:50px;height:50px}
+ #risk{left:8px;right:8px;bottom:68px;font-size:15px;padding:8px 8px 8px 12px}#risk button{padding:6px 10px}
  #panel{overflow:visible;padding:16px 16px 48px}
 }
 </style>
 <div id="app">
 <section id="stage" aria-label="3D view of your set">
- <header><h1>Candle holder builder</h1><p>Free tool: design a tealight holder and 3D print it</p></header>
+ <header><h1>Modular 3D printed candle holders</h1><p>Design your own and print it. Free STL files</p></header>
+ <div id="view"></div>
  <div id="wait">Loading parts…</div>
  <div id="risk" role="alert" hidden><p><b>Fire risk.</b> A candle burns right under another arm.</p><button id="fix">Turn arms apart</button></div>
- <div id="tools"><div class="row">
-  <button id="night" aria-pressed="false">Light candles</button>
-  <button id="one" aria-pressed="false">Show one</button>
-  <button id="rnd">Random</button>
-  <button id="undo" disabled>Undo</button>
- </div></div>
+ <div id="tools">
+  <button id="night" aria-pressed="false" aria-label="Candlelight" title="Candlelight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c3.6 4 3.2 7.5 0 8.3-3.200-.8-3.600-4.300 0-8.300Z" fill="#ef7d22"/><path d="M12 9.500V13" stroke="currentColor" stroke-width="1.600"/><path d="M6.500 13h11v8.500h-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <button id="rnd" aria-label="Random holder" title="Random holder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="10" width="12" height="12" rx="2.500"/><path d="M10.500 6.500 14.500 2l7.500 6.500-5 6"/><g fill="currentColor" stroke="none"><circle cx="5.400" cy="13.400" r="1.300"/><circle cx="8" cy="16" r="1.300"/><circle cx="10.600" cy="18.600" r="1.300"/><circle cx="16" cy="8" r="1.300"/></g></svg></button>
+  <button id="undo" disabled aria-label="Undo" title="Undo (Ctrl or Cmd + Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8"/></svg></button>
+ </div>
 </section>
 <main id="panel">
 <style>
@@ -83,12 +85,7 @@ dialog::backdrop{background:#150d26cc}
 dialog h2{font-size:22px}dialog p{margin:12px 0}
 dialog .row button{flex:1 1 160px;background:#fff;color:#1d1433;font-weight:700}dialog .row button+button{flex:0 1 auto;background:none;color:#fff;font-weight:500}
 </style>
-<p id="intro">Build your own set from modular parts, pick the colours, and download free STL files for your 3D printer. The ZIP includes an illustrated PDF with detailed printing, assembly and fire safety instructions.</p>
-<section id="fire" role="note">
- <h2>Plastic burns. Keep the flame away from it</h2>
- <ul class="pics"></ul>
- <p>Use the tealight size you pick here or taller. Leave at least 10 cm of free space above every flame.</p>
-</section>
+<p id="intro">Stack modular parts, pick shapes and colours, download the files for your 3D printer. The ZIP includes a PDF on printing, assembly and fire safety.</p>
 <dialog id="ask" aria-labelledby="askh">
  <h2 id="askh">Before you print: plastic burns</h2>
  <ul class="pics" style="margin-top:12px"></ul>
@@ -96,13 +93,14 @@ dialog .row button{flex:1 1 160px;background:#fff;color:#1d1433;font-weight:700}
  <div class="row"><button id="yes">I understand, download</button><button id="no">Cancel</button></div>
 </dialog>
 <style>
-#size .row{margin-bottom:12px}#size .row button{flex:1 1 104px;line-height:1.25;padding:8px 6px}#size .row small{display:block;font-weight:400;font-size:14px}
+#size .row{margin-bottom:12px}#size .row button{flex:1 1 calc(50% - 4px);line-height:1.25;padding:8px 6px 10px}#size .row svg{display:block;width:100%;height:84px;margin-bottom:6px}#size .row small{display:block;font-weight:400;font-size:14px}
 #cut{display:block;width:100%;height:auto;max-width:360px;margin:4px auto 0}
 #cut text{font:500 13px Onest,system-ui,sans-serif;fill:var(--ink)}
 #own{margin-top:4px}
 </style>
 <section class="b" id="size">
  <h2>Your tealight</h2>
+ <p style="margin:0 0 12px">A small candle in its own metal cup. Pick the size you will use.</p>
  <div class="row" id="teas"></div>
  <div id="own" hidden>
   <div class="num"><label for="p-tea">Cup diameter, mm</label><input id="p-tea" type="number" inputmode="decimal" min="30" max="62" step="0.5"></div>
@@ -140,15 +138,19 @@ label.f output{font-variant-numeric:tabular-nums}
 .sw label{position:relative;display:grid;place-items:center;background:conic-gradient(#d7392b,#f2c230,#2e8b57,#2b5fc4,#a55bc9,#d7392b);cursor:pointer}
 .sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .sw label:focus-within{outline:3px solid #ef7d22}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}.ctl button{padding:8px 6px}
+#addseg,#addarm{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;background:#ef7d22;color:#1d1433;font-weight:700}.ctl svg{width:18px;height:18px;flex:none}
+#acts{position:sticky;bottom:-40px;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 0 10px;margin-bottom:8px;background:var(--bg)}
+#acts button{padding:6px 2px;font-size:14px;line-height:1.2;min-height:56px}#acts svg{display:block;width:22px;height:22px;margin:0 auto 2px}
 #warn p{margin:0 0 8px;padding:10px 14px;border-radius:12px;background:light-dark(#ffe1d8,#4a1d1a)}
 </style>
 <section class="b">
  <h2>How many holders?</h2>
  <div class="row" id="count" role="group" aria-label="Number of holders"></div>
  <div id="tabs" role="group" aria-label="Choose a holder to edit"></div>
+ <div class="ctl"><button id="addseg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add segment</button><button id="addarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add arm</button><button id="dup">Duplicate holder</button><button id="del">Delete holder</button></div>
  <ul id="list"></ul>
- <div class="row"><button id="addseg">Add segment</button><button id="addarm">Add arm</button></div>
- <div class="row" style="margin-top:8px"><button id="dup">Duplicate holder</button><button id="del">Delete holder</button></div>
+ <div id="acts" role="group" aria-label="Selected part"><button id="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></svg>Up</button><button id="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></svg>Down</button><button id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h12v12H8zM4 16V4h12"/></svg>Duplicate</button><button id="rem" title="Remove (Backspace)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.500h16M9 6V3.500h6V6M6.500 6.500l1 14h9l1-14"/></svg>Remove</button></div>
 </section>
 <section id="warn" aria-live="polite"></section>
 
@@ -161,7 +163,7 @@ label.f output{font-variant-numeric:tabular-nums}
 #files{list-style:none;padding:0;margin:12px 0 0}
 #files li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
 #files i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
-#msg{margin:8px 0}#msg:empty{display:none}#link{margin:8px 0}
+#msg{margin:8px 0}#msg:empty{display:none}#share{margin:8px 0;font-size:15px;color:var(--mute)}
 details{border-top:2px solid var(--soft);padding:4px 0}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 details p,details li{max-width:62ch}
@@ -175,7 +177,7 @@ details p,details li{max-width:62ch}
  <div id="bars"></div>
  <button id="dl" style="margin-top:14px">Download the whole set, ZIP</button>
  <p id="msg" role="status"></p>
- <button id="link" hidden>Copy link to this set</button>
+ <p id="share" hidden>To share this set, just copy the page address.</p>
  <details id="fd"><summary>Single STL files</summary><button id="pdf">Instructions, PDF</button><ul id="files"></ul></details>
  <details><summary>Fit for your printer</summary>
   <div class="num"><label for="p-fit">Socket clearance, mm<small>Higher: parts slide in more easily</small></label><input id="p-fit" type="number" inputmode="decimal" min="-0.2" max="0.8" step="0.05"></div>
@@ -194,6 +196,11 @@ details p,details li{max-width:62ch}
    <li>Barrel, Waist, Facets, Twist and Spikes are new shapes that have not been test-printed yet. Start with one part.</li>
   </ul>
  </details>
+</section>
+<section id="fire" role="note">
+ <h2>Plastic burns. Keep the flame away from it</h2>
+ <ul class="pics"></ul>
+ <p>Use the tealight size you pick here or taller. Leave at least 10 cm of free space above every flame.</p>
 </section>
 <footer style="border-top:2px solid var(--soft);padding-top:16px;font-size:14px">Made by Aglaia Demidenko, Berlin<br><a href="legal.html" style="color:inherit;display:inline-block;padding:10px 0">Impressum and privacy</a></footer>
 </main>
@@ -373,7 +380,7 @@ const COL=[['#1f3a93','blue','blue'],['#d7392b','red','red'],['#ef7d22','orange'
 const [BL,RD,OR,YL]=COL.map(c=>c[0]);
 const colName=c=>COL.find(x=>x[0]===c)?.[1]||c,colFile=c=>COL.find(x=>x[0]===c)?.[2]||c.slice(1);
 const seg=(t,h,c,d=45)=>({k:'seg',t,h,d,c,a:0}),arm=(n,a,c)=>({k:'arm',t:'smooth',h:30,d:45,n,a,c}),base=c=>({k:'base',f:'square',w:90,c}),top=(f,c)=>({k:'top',f,c});
-const DEF={P:{tea:39,teaH:15,fit:.2,crush:.25,price:25},cur:0,n:4,set:[
+const DEF={P:{tea:39,teaH:15,fit:.2,crush:.25,price:25},cur:0,n:1,set:[
  [base(BL),seg('bubbles',45,RD),seg('donuts',45,OR),arm(2,20,BL),seg('bellows',30,RD),arm(1,105,OR),top('bowl',RD)],
  [base(YL),seg('fine',30,RD),seg('fine',30,OR),arm(1,195,YL),arm(1,15,RD),seg('bubbles',30,BL),seg('donuts',45,OR),top('tea',BL)],
  [base(RD),seg('bellows',45,BL),seg('bubbles',30,OR),arm(1,165,YL),arm(1,345,BL),seg('bellows',30,YL),top('tea',OR)],
@@ -390,17 +397,21 @@ function clean(s){ // validate a set from a link or browser storage
      {k:'top',f:TOPS[t.f]?t.f:'tea',c:c(t.c)}]});
   const n=Math.round(num(s.n,1,4,Math.min(4,set.length)));while(set.length<n)set.push(structuredClone(DEF.set[set.length]));
   return{n,P:{tea:num(p.tea,30,62,D.tea),teaH:num(p.teaH,12,35,D.teaH),fit:num(p.fit,-.2,.8,D.fit),crush:num(p.crush,0,.6,D.crush),price:num(p.price,0,500,D.price)},cur:Math.round(num(s.cur,0,n-1,0)),set}}
-const enc=s=>btoa(JSON.stringify(s)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+// the set as a short text for the address: parts by _, holders by *, sizes only if changed
+const enc=()=>{const c=x=>{const i=COL.findIndex(q=>q[0]===x);return i<0?x.slice(1):i.toString(36)},P=S.P,D=DEF.P,o=['tea','teaH','fit','crush'].map(k=>P[k]);
+  return act().map(l=>l.map(p=>(p.k==='base'?['b',p.f,p.w]:p.k==='top'?['t',p.f]:p.k==='arm'?['a'+p.n,p.t,p.h,p.a]:['s',p.t,p.h,p.a]).concat(c(p.c)).join('.')).join('_')).join('*')+(o.every((v,i)=>v===D[['tea','teaH','fit','crush'][i]])?'':'!'+o.join('!'))};
+const dec2=t=>{try{const[a,...o]=t.split('!'),c=x=>x.length>1?'#'+x:COL[parseInt(x,36)]?.[0],set=a.split('*').map(l=>l.split('_').map(q=>{const f=q.split('.'),k=f[0][0],e=c(f.at(-1));return k==='b'?{k:'base',f:f[1],w:f[2],c:e}:k==='t'?{k:'top',f:f[1],c:e}:{k:k==='a'?'arm':'seg',n:f[0][1],t:f[1],h:f[2],a:f[3],c:e}}));
+  return clean({set,n:set.length,P:{tea:o[0],teaH:o[1],fit:o[2],crush:o[3]}})}catch{return null}};
 const dec=t=>{try{return clean(JSON.parse(atob(t.replace(/-/g,'+').replace(/_/g,'/'))))}catch{return null}};
 const KEY='candle-builder-1',inClaude=!!window.claude;
-let S=null;
-if(!inClaude&&location.hash.startsWith('#s-'))S=dec(location.hash.slice(3));
+let S=null,dropAt=-1; // dropAt: from this part up, the parts fall into place
+const fromLink=()=>{const h=inClaude?'':decodeURIComponent(location.hash);return h.startsWith('#set=')?dec2(h.slice(5)):h.startsWith('#s-')?dec(h.slice(3)):null};
+S=fromLink();
 if(!S)try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{}
 if(!S)S=structuredClone(DEF);
 let sel=1,hist=[],T=null,thumbs={};
 const snap=k=>{const j=JSON.stringify(S);if(k&&snap.k===k)return;snap.k=k||null;if(hist.at(-1)!==j)hist.push(j);if(hist.length>60)hist.shift()};
 const cur=()=>S.set[S.cur],act=()=>S.set.slice(0,S.n); // holders beyond n stay saved but hidden
-let onCount=()=>{};
 // every part is 45 mm wide, so any part and any top fits any holder
 const spec=(l,i)=>{const p=l[i];return p.k==='top'?{...p,d:45}:p};
 const cache=new Map();
@@ -434,14 +445,10 @@ function editor(p,i){
   for(const[c,n]of COL){const b=btn('',()=>edit(()=>p.c=c),p.c===c);b.style.background=c;b.ariaLabel=n;b.title=n;sw.append(b)}
   const ci=el('input',{type:'color',value:p.c,ariaLabel:'Custom colour'});ci.oninput=()=>{snap('c');p.c=ci.value;scene()};ci.onchange=()=>{snap.k=null;draw()};
   sw.append(el('label',{title:'Custom colour'},ci));box.append(sw);
-  if(p.k==='seg'||p.k==='arm'){
-    const mv=d=>edit(()=>{l.splice(i,1);l.splice(i+d,0,p);sel=i+d});
-    const u=btn('Up',()=>mv(1)),d=btn('Down',()=>mv(-1));u.disabled=i>=l.length-2;d.disabled=i<=1;
-    box.append(el('div',{className:'row'},u,d,btn('Duplicate',()=>edit(()=>{l.splice(i+1,0,{...p});sel=i+1;if(p.k==='arm')apart(l)})),btn('Remove',()=>edit(()=>{l.splice(i,1);sel=Math.min(i,l.length-1)}))))}
   return box}
 function panel(){
   const l=cur();
-  $('count').replaceChildren(...[1,2,3,4].map(n=>btn(String(n),()=>{if(n===S.n)return;edit(()=>{while(S.set.length<n)S.set.push(structuredClone(DEF.set[S.set.length]));S.n=n;if(S.cur>=n){S.cur=n-1;sel=1}});onCount()},n===S.n)));
+  $('count').replaceChildren(...[1,2,3,4].map(n=>btn(String(n),()=>{if(n===S.n)return;edit(()=>{while(S.set.length<n)S.set.push(structuredClone(DEF.set[S.set.length]));S.n=n;if(S.cur>=n){S.cur=n-1;sel=1}})},n===S.n)));
   $('tabs').hidden=S.n<2;
   $('tabs').replaceChildren(...act().map((h,i)=>{const b=btn('',()=>{S.cur=i;sel=1;draw(null,true)},i===S.cur);
     b.append(...h.map((p,j)=>{const e=el('i'),w=p.k==='base'?34:p.k==='top'?20:p.k==='arm'?(p.n>1?44:30):p.d*.36;e.style.cssText=`width:${w}px;height:${p.k==='base'?4:p.k==='top'?8:p.h*.22}px;background:${p.c}`;return e}).reverse(),el('span',{textContent:'Holder '+(i+1)}));return b}));
@@ -452,6 +459,7 @@ function panel(){
     const b=el('button',{className:'part',type:'button',onclick:()=>{sel=sel===i?-1:i;draw(null)}},el('span',{className:'pic'},I),el('span',{},el('b',{textContent:title(p)}),el('small',{textContent:sub(p)})));
     b.style.minHeight=Math.max(44,h+2)+'px';b.setAttribute('aria-expanded',sel===i);
     const li=el('li',{},b);if(sel===i)li.append(editor(p,i));return li}).reverse());
+  const q=l[sel],mid=q&&(q.k==='seg'||q.k==='arm');$('acts').hidden=!mid;if(mid){$('up').disabled=sel>=l.length-2;$('down').disabled=sel<=1;$('copy').disabled=l.length>=16}
   $('del').disabled=S.n<2;$('dup').disabled=S.n>=4;
   $('addseg').disabled=$('addarm').disabled=l.length>=16}
 function parts(){ // identical parts in one colour are counted together
@@ -492,7 +500,7 @@ let tm=0;
 function draw(key,refit){
   if(!key||!key.startsWith('r'))panel();
   else{const l=cur(),b=document.querySelector('.part[aria-expanded=true] small');if(b)b.textContent=sub(l[sel])}
-  $('risk').hidden=!act().some(l=>risks(l).length);scene(refit!==false);clearTimeout(tm);tm=setTimeout(()=>{totals();warnings();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},key?160:0);
+  $('risk').hidden=!act().some(l=>risks(l).length);scene(refit!==false);clearTimeout(tm);tm=setTimeout(()=>{totals();warnings();try{localStorage.setItem(KEY,JSON.stringify(S));if(!inClaude&&(hist.length||location.hash))history.replaceState(null,'','#set='+enc())}catch{}},key?160:0);
   $('undo').disabled=!hist.length}
 
 // ---------- files ----------
@@ -604,25 +612,45 @@ let agreed=false;
 const ask=()=>agreed?Promise.resolve(true):new Promise(ok=>{const d=$('ask');d.showModal();d.scrollTop=0;$('yes').onclick=()=>{agreed=true;d.close()};$('no').onclick=()=>d.close();d.onclose=()=>ok(agreed)});
 
 // ---------- buttons ----------
-const ins=p=>edit(()=>{const l=cur(),i=sel>0&&sel<l.length-1?sel+1:l.length-1;l.splice(i,0,p);sel=i;if(p.k==='arm')apart(l)});
+// keyboard: up and down pick a part, Backspace removes it, Ctrl or Cmd + Z is undo
+addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||e.target.closest?.('input,dialog')||$('ask').open)return;const l=cur(),k=e.key;
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.code==='KeyZ'){e.preventDefault();$('undo').click();return}
+  if(e.metaKey||e.ctrlKey||e.shiftKey)return;
+  if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();sel=sel<0?(k==='ArrowUp'?0:l.length-1):Math.min(l.length-1,Math.max(0,sel+(k==='ArrowUp'?1:-1)));draw(null,false)}
+  else if((k==='Backspace'||k==='Delete')&&sel>0&&sel<l.length-1){e.preventDefault();if(!e.repeat)$('rem').click()}
+  else return;
+  document.querySelector('.part[aria-expanded=true]')?.scrollIntoView({block:'center'})});
+const move=d=>edit(()=>{const l=cur(),[p]=l.splice(sel,1);sel+=d;l.splice(sel,0,p)});
+$('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);
+$('copy').onclick=()=>edit(()=>{const l=cur(),p=l[sel];l.splice(++sel,0,{...p});if(p.k==='arm')apart(l);dropAt=sel});
+$('rem').onclick=()=>edit(()=>{cur().splice(sel,1);sel=Math.min(sel,cur().length-1)});
+const ins=p=>edit(()=>{const l=cur(),i=sel>0&&sel<l.length-1?sel+1:l.length-1;l.splice(i,0,p);sel=i;if(p.k==='arm')apart(l);dropAt=i});
 $('addseg').onclick=()=>{const l=cur(),t=Object.keys(G.FORMS),c=[BL,RD,OR,YL];ins(seg(t[Math.random()*7|0],[30,45][Math.random()*2|0],c[Math.random()*4|0]))};
 $('addarm').onclick=()=>{const n=cur().filter(p=>p.k==='arm').length;ins(arm(1,(15+n*120)%360,[YL,RD,BL,OR][n%4]))};
-$('dup').onclick=()=>{edit(()=>{S.set.splice(S.cur+1,0,structuredClone(cur()));S.set.length=Math.min(8,S.set.length);S.n++;S.cur++});onCount()};
+$('dup').onclick=()=>{edit(()=>{S.set.splice(S.cur+1,0,structuredClone(cur()));S.set.length=Math.min(8,S.set.length);S.n++;S.cur++})};
 $('del').onclick=()=>edit(()=>{S.set.splice(S.cur,1);S.n--;S.cur=Math.max(0,S.cur-1);sel=1});
-$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());snap.k=null;sel=Math.min(sel,cur().length-1);fields();draw();onCount(true)}};
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());snap.k=null;sel=Math.min(sel,cur().length-1);fields();draw()}};
 $('rnd').onclick=()=>edit(()=>{const r=a=>a[Math.random()*a.length|0],pal=[...COL].sort(()=>Math.random()-.5).slice(0,4).map(c=>c[0]);let last='',lc='';
   const c=()=>{let x;do x=r(pal);while(x===lc);return lc=x},f=()=>{let x;do x=r(Object.keys(G.FORMS));while(x===last);return last=x},l=[{...base(c()),f:r(['square','round'])}],n=3+(Math.random()*3|0),at=1+(Math.random()*(n-1)|0);let a=15*(Math.random()*24|0);
   for(let i=0;i<n;i++){l.push(seg(f(),r([15,30,30,45,45,60]),c()));if(i===at-1||(i===at&&Math.random()<.5)){l.push(arm(r([1,2]),a%360,c()));a+=90}}
-  l.push(top(r(Object.keys(TOPS)),c()));apart(l);S.set[S.cur]=l;sel=-1});
+  l.push(top(r(Object.keys(TOPS)),c()));apart(l);S.set[S.cur]=l;sel=-1;dropAt=0});
 $('fix').onclick=()=>edit(()=>act().forEach(apart));
 $('dl').onclick=()=>save('candle-holders.zip',all);
 $('pdf').onclick=()=>save('candle-holder-instructions.pdf',pdf);
 $('test').onclick=()=>save('fit_test.stl',()=>new Blob([G.stl(G.fitTest(S.P))]));
 const TEAS=[['Standard','',39,15],['Tall','',39,22],['Maxi','',59,20]];let own=false;
+// a tealight drawn to scale: ribbed metal cup, wax, wick, flame
+function tealight(d,h,id){
+  const k=1.42,w=d*k,H=h*k,x=70-w/2,y=78-H,r=w*.13,id2='tl'+id,ribs=Array.from({length:13},(_,i)=>{const a=(i+.5)/13*Math.PI,q=70-Math.cos(a)*w/2,o=Math.sin(a)*r;return`M${q.toFixed(1)} ${(y+o+3).toFixed(1)}V${(y+H+o-1).toFixed(1)}`}).join('');
+  return`<svg viewBox="0 0 140 92" aria-hidden="true"><defs><linearGradient id="${id2}"><stop offset="0" stop-color="#8f929e"/><stop offset=".3" stop-color="#f2f3f7"/><stop offset=".62" stop-color="#b4b7c2"/><stop offset="1" stop-color="#858896"/></linearGradient></defs>
+  <path d="M${x} ${y}V${y+H}A${w/2} ${r} 0 0 0 ${x+w} ${y+H}V${y}Z" fill="url(#${id2})"/><path d="${ribs}" stroke="#6f7280" stroke-width="1" opacity=".55"/>
+  <ellipse cx="70" cy="${y}" rx="${w/2}" ry="${r}" fill="#dfe1e8" stroke="#8f929e"/><ellipse cx="70" cy="${y+1}" rx="${w/2-3}" ry="${r-1.6}" fill="#fff6e2"/>
+  <path d="M70 ${y+1}v-7" stroke="#2a2020" stroke-width="2"/><path d="M70 ${y-30}q10 15 0 25q-10 -10 0 -25" fill="#ff9d1c"/><path d="M70 ${y-20}q5 8 0 14q-5 -6 0 -14" fill="#ffe27a"/></svg>`}
 function fields(){
   const{tea:D,teaH:H}=S.P,hit=TEAS.findIndex(t=>t[2]===D&&t[3]===H),me=own||hit<0,f=x=>String(x);
-  const b=(n,sm,on,fn)=>{const e=btn(n,fn,on);e.append(el('small',{textContent:sm}));return e};
-  $('teas').replaceChildren(...TEAS.map(([n,t,d,h],i)=>b(n,`Ø${d} × ${h} mm`,!me&&hit===i,()=>{own=false;edit(()=>{S.P.tea=d;S.P.teaH=h});fields()})),b('Custom','enter your size',me,()=>{own=true;fields();$('p-tea').focus()}));
+  const b=(n,sm,on,fn,d,h)=>{const e=btn(n,fn,on);e.insertAdjacentHTML('afterbegin',tealight(d,h,n));e.append(el('small',{textContent:sm}));return e};
+  $('teas').replaceChildren(...TEAS.map(([n,t,d,h],i)=>b(n,`Ø${d} × ${h} mm`,!me&&hit===i,()=>{own=false;edit(()=>{S.P.tea=d;S.P.teaH=h});fields()},d,h)),b('Custom','enter your size',me,()=>{own=true;fields();$('p-tea').focus()},D,H));
   $('own').hidden=!me;
   // cross-section of the recess, to scale
   const k=Math.min(2.6,150/D,78/H),w=D*k,h=H*k,x=16+(160-w)/2,y=112-6*k*.6-2*k-h,top=y+5*k,bot=y+h+2*k,g=.75*k,q=3.2*k;
@@ -633,14 +661,15 @@ function fields(){
    <path d="M${x+w+g+q+4} ${y}H214M${x+w+g+q+4} ${top}H214M206 ${y}V${top}" stroke="currentColor" stroke-width="1.5" fill="none"/>
    <text x="220" y="${(y+top)/2+5}">5 mm of metal</text><text x="220" y="${top+26}">cup ${f(H)} mm</text><text x="220" y="${top+44}">plastic ${f(H-5)} mm</text>`;for(const k in S.P)$('p-'+k).value=S.P[k]}
 for(const k in DEF.P)$('p-'+k).onchange=e=>{const v=e.target.value;edit(()=>{const t=clean({...S,P:{...S.P,[k]:v===''?NaN:v}});S.P=t.P});fields()};
-if(!inClaude){$('link').hidden=false;$('link').onclick=async()=>{const u=location.href.split('#')[0]+'#s-'+enc({...S,set:act()});try{await navigator.clipboard.writeText(u);say('Link copied.')}catch{location.hash='s-'+enc({...S,set:act()});say('The link is now in the address bar.')}}}
+$('share').hidden=inClaude;
+addEventListener('hashchange',()=>{const n=fromLink();if(n){snap();S=n;sel=-1;dropAt=0;fields();draw()}});
 
 // ---------- scene ----------
 let scene=()=>{},under=()=>{};
 fields();draw();
 try{
  const THREE=await import('three'),{OrbitControls}=await import('orbit');
- const st=$('stage'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const st=$('stage'),view=$('view'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,10,6000),root=new THREE.Group();root.rotation.x=-Math.PI/2;sc.add(root);
  const low=new THREE.DirectionalLight('#ffffff',1.5);low.position.set(-250,-160,300);sc.add(low);
@@ -657,23 +686,24 @@ try{
   const m=new THREE.Mesh(new THREE.BufferGeometry(),mat('#ef7d22'));root.add(m);
   for(const t in G.FORMS){m.geometry=gOf(geo({k:'seg',t,h:45,d:45}));R.render(sc,c2);thumbs[t]=R.domElement.toDataURL()}
   root.remove(m);R.shadowMap.enabled=true;R.setPixelRatio(Math.min(2,devicePixelRatio))}
- R.domElement.tabIndex=0;R.domElement.setAttribute('aria-label','Candle holder set. Drag to rotate, tap a part to select it');st.prepend(R.domElement);$('wait').remove();
+ R.domElement.tabIndex=0;R.domElement.setAttribute('aria-label','Candle holder set. Drag to rotate, tap a part to select it');view.append(R.domElement);$('wait').remove();
  const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=!still;ctl.maxPolarAngle=2.95;ctl.minDistance=150;ctl.maxDistance=3500;
  const floorM=new THREE.ShadowMaterial({opacity:.24}),floor=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),floorM);floor.receiveShadow=true;floor.position.z=-.3;root.add(floor);
  const cy=(r,h)=>{const g=new THREE.CylinderGeometry(r,r,h,48);g.rotateX(Math.PI/2);g.translate(0,0,h/2);return g};
  const cupM=new THREE.MeshStandardMaterial({color:'#d9d9de',metalness:.7,roughness:.35}),wax=new THREE.MeshStandardMaterial({color:'#fffaf0',roughness:.5}),wick=new THREE.MeshBasicMaterial({color:'#2a2020'}),
   flM=new THREE.MeshBasicMaterial({color:'#ffd873'}),flG=new THREE.SphereGeometry(3.2,16,16);flG.scale(1,1,2.5);flG.translate(0,0,8);
  const wkG=cy(.7,5),wxG=cy(1,1.5),flames=[],lights=Array.from({length:10},()=>{const p=new THREE.PointLight('#ffa040',0,420,1);sc.add(p);return p});
- let night=false,solo=innerWidth<861,dirty=true,anim=null,seen=new Set(),tgt=null;
+ let night=false,row=false,lit=true,fall=null,ig=0,az=0,dirty=true,anim=null,seen=new Set(),tgt=null;
  const candle=(g,z)=>{const r=S.P.tea/2-.4,h=S.P.teaH,a=new THREE.Mesh(cy(r,h),cupM);a.position.z=z;a.castShadow=true;g.add(a);
   const w=new THREE.Mesh(wxG,wax);w.scale.set(r-1,r-1,1);w.position.z=z+h-1.3;g.add(w);
-  const k=new THREE.Mesh(wkG,wick);k.position.z=z+h-2;g.add(k);const f=new THREE.Mesh(flG,flM);f.position.z=z+h-1;f.visible=night;g.add(f);flames.push(f)};
+  const k=new THREE.Mesh(wkG,wick);k.position.z=z+h-2;g.add(k);const f=new THREE.Mesh(flG,flM);f.position.z=z+h-1;g.add(f);flames.push(f)};
  const holders=new THREE.Group();root.add(holders);let picks=[];
  scene=(refit=true)=>{
   holders.traverse(o=>{if(o.isMesh&&!o.userData.keep&&/Cylinder|Torus/.test(o.geometry.type)&&o.geometry!==wkG&&o.geometry!==wxG)o.geometry.dispose()});
   holders.clear();flames.length=0;picks=[];let x=0;const boxes=[],now=new Set();
-  act().forEach((l,j)=>{const g=new THREE.Group();let z=0;holders.add(g);
-   l.forEach((p,i)=>{const s=spec(l,i),pg=new THREE.Group();pg.position.z=z;pg.rotation.z=(p.a||0)*Math.PI/180;g.add(pg);
+  fall=null;lit=true;ig=0;const pgs=[];
+  act().forEach((l,j)=>{const g=new THREE.Group();let z=0;holders.add(g);const f0=flames.length;
+   l.forEach((p,i)=>{const s=spec(l,i),pg=new THREE.Group();pg.position.z=z;pg.rotation.z=(p.a||0)*Math.PI/180;g.add(pg);if(j===S.cur)pgs.push({pg,z,r:pg.rotation.z});
     const m=new THREE.Mesh(gOf(geo(s)),mOf(p.c,j===S.cur&&i===sel));m.castShadow=m.receiveShadow=true;m.userData={j,i,keep:1};pg.add(m);picks.push(m);
     if(p.k==='base')pg.add(new THREE.Mesh(inlayOf(p.w),inkM));
     const dm=G.dims(S.P);
@@ -682,45 +712,58 @@ try{
     z+=hOf(p)});
    for(const{low,up}of risks(l)){const h=Math.max(4,up.z-low.z-S.P.teaH-4),m=new THREE.Mesh(cy(S.P.tea/2+3,h),hotM);m.position.set(low.x,low.y,low.z+S.P.teaH+4);g.add(m);
     const e=new THREE.Mesh(new THREE.TorusGeometry(S.P.tea/2+5.5,2.2,12,64),hotR);e.position.set(up.x,up.y,up.z+3);g.add(e)}
-   g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);const w=b.max.x-b.min.x;g.position.x=x-b.min.x;x+=w+16;boxes[j]=g});
+   for(let q=f0;q<flames.length;q++)flames[q].userData.j=j;
+   boxes[j]=g;g.updateMatrixWorld(true);if(row){const b=new THREE.Box3().setFromObject(g);g.position.x=x-b.min.x;x+=b.max.x-b.min.x+16}});
   root.updateMatrixWorld(true);
-  boxes.forEach((g,j)=>g.visible=!solo||j===S.cur);
-  const b=new THREE.Box3();boxes.forEach(g=>{if(g.visible)b.union(new THREE.Box3().setFromObject(g))});
+  // the holder you edit stands in front, the camera looks at that one
+  const b=new THREE.Box3().setFromObject(row?holders:boxes[S.cur]);
   const c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
-  sun.position.set(c.x-280,560,420);sun.target.position.copy(c);const q=Math.max(sz.x,sz.y)/2+120,k=sun.shadow.camera;k.left=k.bottom=-q;k.right=k.top=q;k.far=2200;k.updateProjectionMatrix();
-  if(refit)tgt={c,sz,go:true};aim();lamps();dirty=true};
- function aim(){if(!tgt?.go||!st.clientHeight)return;tgt.go=false;const v=Math.tan(cam.fov*Math.PI/360),asp=st.clientWidth/st.clientHeight,small=innerWidth<861,
-   d=Math.max(tgt.sz.y*(small?1.42:1.3)/2/v,tgt.sz.x*1.12/2/v/asp)+tgt.sz.z/2;
+  sun.position.set(c.x-280,560,420);sun.target.position.copy(c);const q=Math.max(sz.x,sz.y)/2+(S.n>1?330:120),k=sun.shadow.camera;k.left=k.bottom=-q;k.right=k.top=q;k.far=2200;sun.shadow.normalBias=S.n>1?1.4:.6;k.updateProjectionMatrix();
+  if(refit)tgt={c,sz,go:true};aim();place();
+  if(dropAt>=0&&!still&&!row){fall={s:performance.now(),H:sz.y*1.15+60,p:pgs.slice(dropAt)};lit=false;drop(fall.s)}dropAt=-1;
+  lamps();dirty=true};
+ // the other holders wait behind, always on the far side from the camera
+ function place(){if(row)return;const v=Math.tan(cam.fov*Math.PI/360)*Math.min(cam.aspect,1.7),D=tgt?.d||700,o=holders.children.filter((_,j)=>j!==S.cur),
+   sl=[[],[[.62,250]],[[-.62,250],[.62,250]],[[-.64,250],[.5,250],[.82,480]]][o.length]||[],cs=Math.cos(az),sn=Math.sin(az);
+  o.forEach((g,i)=>{const x=sl[i][0]*v*(D+sl[i][1]),y=sl[i][1];g.position.set(x*cs-y*sn,x*sn+y*cs,0)})}
+ // free fall, then two small bounces
+ function drop(t){let left=0;const T=430,B=150,B2=90;fall.p.forEach((q,i)=>{const d=t-fall.s-i*135;let h=0;
+   if(d<T){h=fall.H*(1-Math.max(0,d/T)**2);left=1}else if(d<T+B){const u=(d-T)/B;h=36*u*(1-u);left=1}else if(d<T+B+B2){const u=(d-T-B)/B2;h=12*u*(1-u);left=1}
+   q.pg.position.z=q.z+h;q.pg.rotation.z=q.r+h/fall.H*1.6});
+  if(!left){fall=null;lit=true;ig=t;lamps()}dirty=true}
+ function aim(){if(!tgt?.go||!view.clientHeight)return;tgt.go=false;const v=Math.tan(cam.fov*Math.PI/360),asp=view.clientWidth/view.clientHeight,small=innerWidth<861,
+   d=Math.max(tgt.sz.y*(small?1.42:1.5)/2/v,tgt.sz.x*1.12/2/v/asp)+tgt.sz.z/2;
   let dir=cam.position.clone().sub(ctl.target);if(dir.length()<1||!aim.ok){dir.set(.12,.2,1);aim.ok=1}dir.normalize();
-  const c=tgt.c.clone();c.y-=tgt.sz.y*(small?.05:.03);const from={p:cam.position.clone(),t:ctl.target.clone()},to={p:c.clone().addScaledVector(dir,d),t:c};
+  tgt.d=d;const c=tgt.c.clone();c.y-=tgt.sz.y*(small?-.06:-.07);const from={p:cam.position.clone(),t:ctl.target.clone()},to={p:c.clone().addScaledVector(dir,d),t:c};
   if(still||!aim.first){cam.position.copy(to.p);ctl.target.copy(to.t);aim.first=1;ctl.update()}else anim={from,to,s:performance.now()}}
- under=()=>{const c=new THREE.Vector3(holders.children[S.cur].position.x,0,0);const v=Math.tan(cam.fov*Math.PI/360),d=cur()[0].w*2/2/v/Math.min(1,cam.aspect);
+ under=()=>{const c=new THREE.Vector3();const v=Math.tan(cam.fov*Math.PI/360),d=cur()[0].w*2/2/v/Math.min(1,cam.aspect);
   anim={from:{p:cam.position.clone(),t:ctl.target.clone()},to:{p:c.clone().add(new THREE.Vector3(0,-d*.95,d*.3)),t:c},s:still?0:performance.now()}};
- shot=(w,h)=>{try{const o=[sel,solo,night];sel=-1;solo=false;night=false;scene(false);lamps();const b=new THREE.Box3().setFromObject(holders),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),k=new THREE.PerspectiveCamera(24,w/h,10,9000),v=Math.tan(12*Math.PI/180);
+ shot=(w,h)=>{try{const o=[sel,night];sel=-1;row=true;night=false;scene(false);lamps();const b=new THREE.Box3().setFromObject(holders),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),k=new THREE.PerspectiveCamera(24,w/h,10,9000),v=Math.tan(12*Math.PI/180);
   k.position.copy(c).add(new THREE.Vector3(.1,.22,1).normalize().multiplyScalar(Math.max(z.y*1.25/2/v,z.x*1.2/2/v/(w/h))+z.z));k.lookAt(c);
-  const pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(w,h,false);R.render(sc,k);const u=R.domElement.toDataURL();R.setPixelRatio(pr);R.setSize(st.clientWidth,st.clientHeight,false);[sel,solo,night]=o;scene(false);lamps();R.render(sc,cam);return u}catch(e){console.error(e);return null}};
+  const pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(w,h,false);R.render(sc,k);const u=R.domElement.toDataURL();R.setPixelRatio(pr);R.setSize(view.clientWidth,view.clientHeight,false);[sel,night]=o;row=false;scene(false);lamps();R.render(sc,cam);return u}catch(e){console.error(e);return null}};
  const v3=new THREE.Vector3();
- function lamps(){const f=flames.filter(f=>{let o=f,v=true;while(o){if(o!==f&&!o.visible)v=false;o=o.parent}return v}),step=Math.max(1,f.length/lights.length);
+ function lamps(){const f=flames.filter(f=>lit||f.userData.j!==S.cur),step=Math.max(1,f.length/lights.length);
   lights.forEach((L,i)=>{const q=f[Math.floor(i*step)];L.userData.on=!!q&&i*step<f.length;if(L.userData.on){q.getWorldPosition(v3);L.position.copy(v3);L.position.y+=10}L.intensity=night&&L.userData.on?130:0});
-  flames.forEach(f=>f.visible=night);hemi.intensity=night?.4:1.9;sun.intensity=night?.12:2.6;rim.intensity=night?.25:.9;low.intensity=night?.1:.7;floorM.opacity=night?.5:.24;dirty=true}
+  flames.forEach(f=>f.visible=lit||f.userData.j!==S.cur);hemi.intensity=night?.4:1.9;sun.intensity=night?.12:2.6;rim.intensity=night?.25:.9;low.intensity=night?.1:.7;floorM.opacity=night?.5:.24;dirty=true}
  let down=null;const cv=R.domElement,ray=new THREE.Raycaster();
  cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];anim=null});
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const r=cv.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
-  const h=ray.intersectObjects(picks.filter(m=>holders.children[m.userData.j].visible),false)[0];if(!h)return;const{i,j}=h.object.userData;S.cur=j;sel=i;draw(null,false);
+  const h=ray.intersectObjects(picks,false)[0];if(!h)return;const{i,j}=h.object.userData;const other=j!==S.cur;S.cur=j;sel=i;draw(null,other);
   document.querySelector('.part[aria-expanded=true]')?.scrollIntoView({block:innerWidth<861?'nearest':'center',behavior:still?'auto':'smooth'})});
- $('night').onclick=()=>{night=!night;$('night').setAttribute('aria-pressed',night);$('night').textContent=night?'Blow out':'Light candles';st.classList.toggle('night',night);lamps()};
- const soloB=()=>{const m=innerWidth<861;$('one').textContent=solo?(m?'All':'Show all'):(m?'One':'Show one')};soloB();$('one').removeAttribute('aria-pressed');
- const oneB=()=>{$('one').hidden=S.n<2};oneB();onCount=keep=>{oneB();if(!keep&&solo&&S.n>1){solo=false;soloB();scene()}};
- $('one').onclick=()=>{solo=!solo;soloB();scene()};
- ctl.addEventListener('change',()=>dirty=true);
- const ro=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(tgt)tgt.go=true;aim();dirty=true});ro.observe(st);
+ $('night').onclick=()=>{night=!night;$('night').setAttribute('aria-pressed',night);st.classList.toggle('night',night);lamps()};
+ ctl.addEventListener('change',()=>{dirty=true;az=ctl.getAzimuthalAngle();if(S.n>1){place();if(night)lamps()}});
+ let W0=0;const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w!==W0){W0=w;if(tgt)tgt.go=true;aim()}place();R.render(sc,cam)});ro.observe(view);
+ // on a phone the view shrinks while you scroll down to the controls
+ const cut=()=>{const m=innerWidth<861?Math.min(scrollY,innerHeight*.2):0;st.style.setProperty('--cut',Math.max(0,m)+'px')};addEventListener('scroll',cut,{passive:true});cut();
  R.setAnimationLoop(t=>{
   if(anim){const k=Math.min(1,(performance.now()-anim.s)/420),e=1-(1-k)**3;cam.position.lerpVectors(anim.from.p,anim.to.p,e);ctl.target.lerpVectors(anim.from.t,anim.to.t,e);if(k>=1)anim=null;dirty=true}
   ctl.update();
-  if(night&&!still){flames.forEach((f,i)=>{const s=1+.13*Math.sin(t*.011+i*2.1)+.08*Math.sin(t*.023+i);f.scale.set(1,1,s)});lights.forEach((L,i)=>{if(L.userData.on)L.intensity=130*(1+.1*Math.sin(t*.009+i*1.7))});dirty=true}
+  if(fall)drop(performance.now());
+  if(ig){const k=Math.min(1,(performance.now()-ig)/320),e=k<.7?k/.7*1.25:1.25-(k-.7)/.3*.25;flames.forEach(f=>f.userData.j===S.cur&&f.scale.setScalar(Math.max(.01,e)));if(k>=1)ig=0;dirty=true}
+  if(night&&!still&&!ig){flames.forEach((f,i)=>{const s=1+.13*Math.sin(t*.011+i*2.1)+.08*Math.sin(t*.023+i);f.scale.set(1,1,s)});lights.forEach((L,i)=>{if(L.userData.on)L.intensity=130*(1+.1*Math.sin(t*.009+i*1.7))});dirty=true}
   if(dirty){dirty=false;R.render(sc,cam)}});
- draw();
+ dropAt=0;sel=-1;draw();
 }catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view did not load. Check your connection and reload. You can still build a set and download STL files without it.'}
 </script>
 <script data-goatcounter="https://dasistkunst.goatcounter.com/count" async src="count.js"></script>
