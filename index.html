@@ -69,6 +69,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
  <div id="tools">
   <button id="night" aria-pressed="false" aria-label="Candlelight" title="Candlelight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c3.6 4 3.2 7.5 0 8.3-3.200-.8-3.600-4.300 0-8.300Z" fill="#ef7d22"/><path d="M12 9.500V13" stroke="currentColor" stroke-width="1.600"/><path d="M6.500 13h11v8.500h-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
   <button id="rnd" aria-label="Random holder" title="Random holder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="10" width="12" height="12" rx="2.500"/><path d="M10.500 6.500 14.500 2l7.500 6.500-5 6"/><g fill="currentColor" stroke="none"><circle cx="5.400" cy="13.400" r="1.300"/><circle cx="8" cy="16" r="1.300"/><circle cx="10.600" cy="18.600" r="1.300"/><circle cx="16" cy="8" r="1.300"/></g></svg></button>
+  <button id="mid" aria-label="Centre the set" title="Centre the set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500V3h5.500M15.500 3H21v5.500M21 15.500V21h-5.500M8.500 21H3v-5.500"/><circle cx="12" cy="12" r="3.200" fill="currentColor" stroke="none"/></svg></button>
   <button id="undo" disabled aria-label="Undo" title="Undo (Ctrl or Cmd + Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8"/></svg></button>
  </div>
 </section>
@@ -688,12 +689,22 @@ try{
   root.remove(m);R.shadowMap.enabled=true;R.setPixelRatio(Math.min(2,devicePixelRatio))}
  R.domElement.tabIndex=0;R.domElement.setAttribute('aria-label','Candle holder set. Drag to rotate, tap a part to select it');view.append(R.domElement);$('wait').remove();
  const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=!still;ctl.maxPolarAngle=2.95;ctl.minDistance=150;ctl.maxDistance=3500;
- const floorM=new THREE.ShadowMaterial({opacity:.24}),floor=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),floorM);floor.receiveShadow=true;floor.position.z=-.3;root.add(floor);
+ // soft shadow on the table: the set seen from above, higher parts fainter, then blurred
+ const SR=768,rt=()=>new THREE.WebGLRenderTarget(SR,SR,{type:THREE.HalfFloatType}),rA=rt(),rB=rt(),box={value:new THREE.Vector3(0,0,800)},all4=new THREE.OrthographicCamera(-9e3,9e3,9e3,-9e3,-9e3,9e3);
+ const castM=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{box},vertexShader:'uniform vec3 box;varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=max(w.y,0.);gl_Position=vec4((w.x+h*.16-box.x)/box.z*2.,(w.z-h*.1-box.y)/box.z*2.,h/1500.,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(0.,0.,0.,mix(1.,.28,clamp(h/200.,0.,1.)));}'});
+ const blurM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){float a=0.,n=0.;for(int i=-12;i<=12;i++){float x=float(i)/12.,w=exp(-x*x*3.);a+=texture2D(t,u+d*x).a*w;n+=w;}gl_FragColor=vec4(0.,0.,0.,a/n);}'});
+ const blurS=new THREE.Scene(),blurQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),blurM);blurQ.frustumCulled=false;blurS.add(blurQ);
+ const floorU={t:{value:rA.texture},box,o:{value:.5}},floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:floorU,vertexShader:'varying vec2 u;uniform vec3 box;void main(){vec4 w=modelMatrix*vec4(position,1.);u=(w.xz-box.xy)/box.z+.5;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'uniform sampler2D t;uniform float o;varying vec2 u;void main(){gl_FragColor=vec4(.16,.08,.33,texture2D(t,u).a*o);}'}));floor.position.z=-.3;root.add(floor);
+ let soft=true;
+ function shade(){soft=false;const c=box.value;floor.position.set(c.x,-c.y,-.3);floor.scale.set(c.z,c.z,1);floor.visible=false;
+  const au=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;sc.overrideMaterial=castM;R.setRenderTarget(rA);R.clear();R.render(sc,all4);sc.overrideMaterial=null;
+  for(const mm of[16,9]){const q=mm*2/c.z;blurM.uniforms.t.value=rA.texture;blurM.uniforms.d.value.set(q,0);R.setRenderTarget(rB);R.render(blurS,all4);blurM.uniforms.t.value=rB.texture;blurM.uniforms.d.value.set(0,q);R.setRenderTarget(rA);R.render(blurS,all4)}
+  R.setRenderTarget(null);R.shadowMap.autoUpdate=au;floor.visible=true}
  const cy=(r,h)=>{const g=new THREE.CylinderGeometry(r,r,h,48);g.rotateX(Math.PI/2);g.translate(0,0,h/2);return g};
  const cupM=new THREE.MeshStandardMaterial({color:'#d9d9de',metalness:.7,roughness:.35}),wax=new THREE.MeshStandardMaterial({color:'#fffaf0',roughness:.5}),wick=new THREE.MeshBasicMaterial({color:'#2a2020'}),
   flM=new THREE.MeshBasicMaterial({color:'#ffd873'}),flG=new THREE.SphereGeometry(3.2,16,16);flG.scale(1,1,2.5);flG.translate(0,0,8);
- const wkG=cy(.7,5),wxG=cy(1,1.5),flames=[],lights=Array.from({length:10},()=>{const p=new THREE.PointLight('#ffa040',0,420,1);sc.add(p);return p});
- let night=false,row=false,lit=true,fall=null,ig=0,az=0,dirty=true,anim=null,seen=new Set(),tgt=null;
+ const wkG=cy(.7,5),wxG=cy(1,1.5),flames=[],lights=Array.from({length:12},()=>{const p=new THREE.PointLight('#ffa040',0,420,1);sc.add(p);return p});
+ let night=false,row=false,lit=true,fall=null,ig=0,dirty=true,anim=null,seen=new Set(),tgt=null;
  const candle=(g,z)=>{const r=S.P.tea/2-.4,h=S.P.teaH,a=new THREE.Mesh(cy(r,h),cupM);a.position.z=z;a.castShadow=true;g.add(a);
   const w=new THREE.Mesh(wxG,wax);w.scale.set(r-1,r-1,1);w.position.z=z+h-1.3;g.add(w);
   const k=new THREE.Mesh(wkG,wick);k.position.z=z+h-2;g.add(k);const f=new THREE.Mesh(flG,flM);f.position.z=z+h-1;g.add(f);flames.push(f)};
@@ -713,38 +724,48 @@ try{
    for(const{low,up}of risks(l)){const h=Math.max(4,up.z-low.z-S.P.teaH-4),m=new THREE.Mesh(cy(S.P.tea/2+3,h),hotM);m.position.set(low.x,low.y,low.z+S.P.teaH+4);g.add(m);
     const e=new THREE.Mesh(new THREE.TorusGeometry(S.P.tea/2+5.5,2.2,12,64),hotR);e.position.set(up.x,up.y,up.z+3);g.add(e)}
    for(let q=f0;q<flames.length;q++)flames[q].userData.j=j;
-   boxes[j]=g;g.updateMatrixWorld(true);if(row){const b=new THREE.Box3().setFromObject(g);g.position.x=x-b.min.x;x+=b.max.x-b.min.x+16}});
+   boxes[j]=g});
+  pack(boxes);
   root.updateMatrixWorld(true);
-  // the holder you edit stands in front, the camera looks at that one
-  const b=new THREE.Box3().setFromObject(row?holders:boxes[S.cur]);
+  const b=new THREE.Box3().setFromObject(holders);
   const c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
-  sun.position.set(c.x-280,560,420);sun.target.position.copy(c);const q=Math.max(sz.x,sz.y)/2+(S.n>1?330:120),k=sun.shadow.camera;k.left=k.bottom=-q;k.right=k.top=q;k.far=2200;sun.shadow.normalBias=S.n>1?1.4:.6;k.updateProjectionMatrix();
-  if(refit)tgt={c,sz,go:true};aim();place();
+  sun.position.set(c.x-280,560,420);sun.target.position.copy(c);const q=Math.max(sz.x,sz.y)/2+60,k=sun.shadow.camera;k.left=k.bottom=-q;k.right=k.top=q;k.far=2200;k.updateProjectionMatrix();
+  if(refit)tgt={c,sz,go:true};{const w=Math.max(sz.x,sz.z)+320;box.value.set(c.x,c.z,w)}soft=true;aim();
   if(dropAt>=0&&!still&&!row){fall={s:performance.now(),H:sz.y*1.15+60,p:pgs.slice(dropAt)};lit=false;drop(fall.s)}dropAt=-1;
   lamps();dirty=true};
- // the other holders wait behind, always on the far side from the camera
- function place(){if(row)return;const v=Math.tan(cam.fov*Math.PI/360)*Math.min(cam.aspect,1.7),D=tgt?.d||700,o=holders.children.filter((_,j)=>j!==S.cur),
-   sl=[[],[[.62,250]],[[-.62,250],[.62,250]],[[-.64,250],[.5,250],[.82,480]]][o.length]||[],cs=Math.cos(az),sn=Math.sin(az);
-  o.forEach((g,i)=>{const x=sl[i][0]*v*(D+sl[i][1]),y=sl[i][1];g.position.set(x*cs-y*sn,x*sn+y*cs,0)})}
+ // stand as close as possible: parts never touch, and no arm reaches over a neighbour's flame
+ // the holder you edit takes a small step forward
+ const STEP=46,stepY=[];
+ function solid(l){const o=[{x:0,y:0,r:l[0].w/2,a:0,b:12}],r=S.P.tea/2+6;let z=0;
+  l.forEach(p=>{const h=hOf(p)||24;if(p.k!=='base')o.push({x:0,y:0,r:27,a:z,b:z+h+(p.k==='top'?110:0)});
+   if(p.k==='arm')for(let k=0;k<p.n;k++){const a=(p.a+k*360/p.n)*Math.PI/180,L=G.armLen(p.d,S.P);o.push({x:L*Math.cos(a),y:L*Math.sin(a),r,a:z,b:z+S.P.teaH+110},{x:L*.55*Math.cos(a),y:L*.55*Math.sin(a),r:9,a:z,b:z+20})}z+=h});return o}
+ function pack(b){const P=act().map(solid),X=[0];
+  for(let j=1;j<P.length;j++){let x=X[j-1]+50;const hit=()=>{for(let i=0;i<j;i++)for(const dy of[0,STEP,-STEP])for(const u of P[i])for(const v of P[j])if(u.a<v.b&&v.a<u.b&&Math.hypot(X[i]+u.x-x-v.x,u.y-v.y+dy)<u.r+v.r+7)return true;return false};while(hit())x+=4;X.push(x)}
+  const m=(X[0]+X.at(-1))/2;b.forEach((g,j)=>{const to=!row&&S.n>1&&j===S.cur?-STEP:0;if(stepY[j]==null||still||row)stepY[j]=to;g.userData.to=to;g.position.set(X[j]-m,row?0:stepY[j],0)});stepY.length=b.length}
  // free fall, then two small bounces
  function drop(t){let left=0;const T=430,B=150,B2=90;fall.p.forEach((q,i)=>{const d=t-fall.s-i*135;let h=0;
    if(d<T){h=fall.H*(1-Math.max(0,d/T)**2);left=1}else if(d<T+B){const u=(d-T)/B;h=36*u*(1-u);left=1}else if(d<T+B+B2){const u=(d-T-B)/B2;h=12*u*(1-u);left=1}
    q.pg.position.z=q.z+h;q.pg.rotation.z=q.r+h/fall.H*1.6});
-  if(!left){fall=null;lit=true;ig=t;lamps()}dirty=true}
- function aim(){if(!tgt?.go||!view.clientHeight)return;tgt.go=false;const v=Math.tan(cam.fov*Math.PI/360),asp=view.clientWidth/view.clientHeight,small=innerWidth<861,
-   d=Math.max(tgt.sz.y*(small?1.42:1.5)/2/v,tgt.sz.x*1.12/2/v/asp)+tgt.sz.z/2;
+  if(!left){fall=null;lit=true;ig=t;lamps()}soft=dirty=true}
+ // put the set in the exact middle of the view and fill it, from whatever side you look
+ function aim(all){if(!tgt?.go||!view.clientHeight)return;tgt.go=false;const v=Math.tan(cam.fov*Math.PI/360),h=v*cam.aspect,small=innerWidth<861,
+   pts=[];(small&&!all?[holders.children[S.cur]]:holders.children).forEach(g=>g.children.forEach(o=>{const b=new THREE.Box3().setFromObject(o);for(let i=0;i<8;i++)pts.push(new THREE.Vector3(i&1?b.min.x:b.max.x,i&2?b.min.y:b.max.y,i&4?b.min.z:b.max.z))}));
   let dir=cam.position.clone().sub(ctl.target);if(dir.length()<1||!aim.ok){dir.set(.12,.2,1);aim.ok=1}dir.normalize();
-  tgt.d=d;const c=tgt.c.clone();c.y-=tgt.sz.y*(small?-.06:-.07);const from={p:cam.position.clone(),t:ctl.target.clone()},to={p:c.clone().addScaledVector(dir,d),t:c};
-  if(still||!aim.first){cam.position.copy(to.p);ctl.target.copy(to.t);aim.first=1;ctl.update()}else anim={from,to,s:performance.now()}}
- under=()=>{const c=new THREE.Vector3();const v=Math.tan(cam.fov*Math.PI/360),d=cur()[0].w*2/2/v/Math.min(1,cam.aspect);
+  const rt=new THREE.Vector3(0,1,0).cross(dir).normalize(),up=dir.clone().cross(rt),c=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()),q=new THREE.Vector3();let d=900;
+  for(let n=0;n<14;n++){let a=1e9,b=-1e9,e=1e9,f=-1e9;for(const p of pts){q.copy(p).sub(c);const z=Math.max(20,d-q.dot(dir)),x=q.dot(rt)/z/h,y=q.dot(up)/z/v;a=Math.min(a,x);b=Math.max(b,x);e=Math.min(e,y);f=Math.max(f,y)}
+   c.addScaledVector(rt,(a+b)/2*h*d).addScaledVector(up,(e+f)/2*v*d);d=Math.min(3400,Math.max(150,d*Math.max((b-a)/2/.9,(f-e)/2/(small?.7:.8))))}
+  const from={p:cam.position.clone(),t:ctl.target.clone()},to={p:c.clone().addScaledVector(dir,d),t:c};
+  if(still||!aim.first){cam.position.copy(to.p);ctl.target.copy(to.t);aim.first=1;ctl.update();dirty=true}else anim={from,to,s:performance.now()}}
+ $('mid').onclick=()=>{if(tgt){tgt.go=true;aim(true)}};
+ under=()=>{const c=holders.children[S.cur].position.clone().applyMatrix4(root.matrixWorld);const v=Math.tan(cam.fov*Math.PI/360),d=cur()[0].w*2/2/v/Math.min(1,cam.aspect);
   anim={from:{p:cam.position.clone(),t:ctl.target.clone()},to:{p:c.clone().add(new THREE.Vector3(0,-d*.95,d*.3)),t:c},s:still?0:performance.now()}};
- shot=(w,h)=>{try{const o=[sel,night];sel=-1;row=true;night=false;scene(false);lamps();const b=new THREE.Box3().setFromObject(holders),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),k=new THREE.PerspectiveCamera(24,w/h,10,9000),v=Math.tan(12*Math.PI/180);
+ shot=(w,h)=>{try{const o=[sel,night];sel=-1;row=true;night=false;scene(false);lamps();{const b=new THREE.Box3().setFromObject(holders),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());box.value.set(c.x,c.z,Math.max(z.x,z.z)+320)}shade();const b=new THREE.Box3().setFromObject(holders),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),k=new THREE.PerspectiveCamera(24,w/h,10,9000),v=Math.tan(12*Math.PI/180);
   k.position.copy(c).add(new THREE.Vector3(.1,.22,1).normalize().multiplyScalar(Math.max(z.y*1.25/2/v,z.x*1.2/2/v/(w/h))+z.z));k.lookAt(c);
-  const pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(w,h,false);R.render(sc,k);const u=R.domElement.toDataURL();R.setPixelRatio(pr);R.setSize(view.clientWidth,view.clientHeight,false);[sel,night]=o;row=false;scene(false);lamps();R.render(sc,cam);return u}catch(e){console.error(e);return null}};
+  const pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(w,h,false);R.render(sc,k);const u=R.domElement.toDataURL();R.setPixelRatio(pr);R.setSize(view.clientWidth,view.clientHeight,false);[sel,night]=o;row=false;scene(false);{const w=Math.max(tgt.sz.x,tgt.sz.z)+320;box.value.set(tgt.c.x,tgt.c.z,w)}shade();lamps();R.render(sc,cam);return u}catch(e){console.error(e);return null}};
  const v3=new THREE.Vector3();
  function lamps(){const f=flames.filter(f=>lit||f.userData.j!==S.cur),step=Math.max(1,f.length/lights.length);
   lights.forEach((L,i)=>{const q=f[Math.floor(i*step)];L.userData.on=!!q&&i*step<f.length;if(L.userData.on){q.getWorldPosition(v3);L.position.copy(v3);L.position.y+=10}L.intensity=night&&L.userData.on?130:0});
-  flames.forEach(f=>f.visible=lit||f.userData.j!==S.cur);hemi.intensity=night?.4:1.9;sun.intensity=night?.12:2.6;rim.intensity=night?.25:.9;low.intensity=night?.1:.7;floorM.opacity=night?.5:.24;dirty=true}
+  flames.forEach(f=>f.visible=lit||f.userData.j!==S.cur);hemi.intensity=night?.4:1.9;sun.intensity=night?.12:2.6;rim.intensity=night?.25:.9;low.intensity=night?.1:.7;floorU.o.value=night?.6:.5;dirty=true}
  let down=null;const cv=R.domElement,ray=new THREE.Raycaster();
  cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];anim=null});
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return;const r=cv.getBoundingClientRect();
@@ -752,17 +773,18 @@ try{
   const h=ray.intersectObjects(picks,false)[0];if(!h)return;const{i,j}=h.object.userData;const other=j!==S.cur;S.cur=j;sel=i;draw(null,other);
   document.querySelector('.part[aria-expanded=true]')?.scrollIntoView({block:innerWidth<861?'nearest':'center',behavior:still?'auto':'smooth'})});
  $('night').onclick=()=>{night=!night;$('night').setAttribute('aria-pressed',night);st.classList.toggle('night',night);lamps()};
- ctl.addEventListener('change',()=>{dirty=true;az=ctl.getAzimuthalAngle();if(S.n>1){place();if(night)lamps()}});
- let W0=0;const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w!==W0){W0=w;if(tgt)tgt.go=true;aim()}place();R.render(sc,cam)});ro.observe(view);
+ ctl.addEventListener('change',()=>dirty=true);
+ let W0=0;const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w!==W0){W0=w;if(tgt)tgt.go=true;aim()}R.render(sc,cam)});ro.observe(view);
  // on a phone the view shrinks while you scroll down to the controls
  const cut=()=>{const m=innerWidth<861?Math.min(scrollY,innerHeight*.2):0;st.style.setProperty('--cut',Math.max(0,m)+'px')};addEventListener('scroll',cut,{passive:true});cut();
  R.setAnimationLoop(t=>{
   if(anim){const k=Math.min(1,(performance.now()-anim.s)/420),e=1-(1-k)**3;cam.position.lerpVectors(anim.from.p,anim.to.p,e);ctl.target.lerpVectors(anim.from.t,anim.to.t,e);if(k>=1)anim=null;dirty=true}
   ctl.update();
   if(fall)drop(performance.now());
+  {let mv=false;holders.children.forEach((g,j)=>{const d=g.userData.to-stepY[j];if(!d)return;stepY[j]=Math.abs(d)<.4?g.userData.to:stepY[j]+d*.2;g.position.y=stepY[j];mv=true});if(mv){soft=dirty=true;if(night)lamps()}}
   if(ig){const k=Math.min(1,(performance.now()-ig)/320),e=k<.7?k/.7*1.25:1.25-(k-.7)/.3*.25;flames.forEach(f=>f.userData.j===S.cur&&f.scale.setScalar(Math.max(.01,e)));if(k>=1)ig=0;dirty=true}
   if(night&&!still&&!ig){flames.forEach((f,i)=>{const s=1+.13*Math.sin(t*.011+i*2.1)+.08*Math.sin(t*.023+i);f.scale.set(1,1,s)});lights.forEach((L,i)=>{if(L.userData.on)L.intensity=130*(1+.1*Math.sin(t*.009+i*1.7))});dirty=true}
-  if(dirty){dirty=false;R.render(sc,cam)}});
+  if(dirty){dirty=false;if(soft)shade();R.render(sc,cam)}});
  dropAt=0;sel=-1;draw();
 }catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view did not load. Check your connection and reload. You can still build a set and download STL files without it.'}
 </script>
